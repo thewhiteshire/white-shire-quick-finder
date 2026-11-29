@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111931">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="description" content="The White Shire Quick Finder: ask for independent coffee, Yorkshire walks, local events and places to explore. Only real listings, no made-up recommendations.">
+  <title>The White Shire Quick Finder · Yorkshire, on your terms</title>
+  <link rel="icon" href="/assets/white-shire-favicon-ws-circle-20261030-r2.png" type="image/png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Quick Finder">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <a class="brand" href="https://www.thewhiteshire.co.uk/" target="_blank" rel="noopener" aria-label="The White Shire website">
+        <img class="brand-logo" src="/assets/the-white-shire-official-logo.jpg" alt="The White Shire" width="260" height="56">
+      </a>
+      <div class="top-actions"><span class="top-pill"><span class="status-dot"></span> QUICK FINDER</span><a class="top-exit" href="https://www.thewhiteshire.co.uk/" target="_blank" rel="noopener">Visit The White Shire <span aria-hidden="true">↗</span></a><button type="button" class="install-app" id="install-app" hidden aria-label="Add Quick Finder to your phone">Add to phone</button></div>
+    </header>
+
+    <main class="shell">
+      <aside class="discovery-panel">
+        <div class="panel-art" aria-hidden="true"><div class="panel-art-inner"><span class="art-rose"></span><span class="art-grid"></span></div></div>
+        <div class="discovery-content">
+          <p class="eyebrow"><span class="eyebrow-line"></span> YOUR YORKSHIRE, IN A MOMENT</p>
+          <h1>Out &amp; about?<br><em>Just ask.</em></h1>
+          <p class="intro">A coffee around the corner. A lovely little walk. Something interesting happening nearby. Tell us what you fancy.</p>
+          <div class="examples"><span class="examples-title">TRY ASKING</span>
+            <button type="button" class="example" data-query="Find an independent coffee near me"><span>☕</span> "A coffee near me" <span class="example-arrow">↗</span></button>
+            <button type="button" class="example" data-query="Find a walk near me"><span>↟</span> "A nice walk nearby" <span class="example-arrow">↗</span></button>
+            <button type="button" class="example" data-query="What's on near me this weekend?"><span>✦</span> "What's on this weekend?" <span class="example-arrow">↗</span></button>
+          </div>
+        </div>
+        <div class="panel-footer"><span>MADE FOR CURIOUS EXPLORERS</span><span>YORKSHIRE, ENGLAND <span aria-hidden="true">✳</span></span></div>
+      </aside>
+
+      <section class="chat-panel" aria-label="Quick Finder chat">
+        <div class="chat-header">
+          <div class="chat-heading"><span class="avatar" aria-hidden="true">✳</span><span><strong>Quick Finder</strong><small>Your Yorkshire guide</small></span></div>
+          <button class="new-chat" id="new-chat" type="button" aria-label="Start a new search" title="Start a new search">↺ <span>Start again</span></button>
+        </div>
+        <aside class="coverage-note" aria-label="About Finder coverage">
+          <span class="coverage-note-dot" aria-hidden="true"></span>
+          <p><strong>Growing across Yorkshire.</strong> We regularly add and check listings. Some towns have fewer suggestions while coverage expands.</p>
+        </aside>
+        <div class="mobile-install-banner" id="mobile-install-banner" aria-label="Add Quick Finder to your home screen">
+          <img src="/assets/icon-192.png" alt="" width="42" height="42" class="mobile-install-icon">
+          <div class="mobile-install-copy"><strong>Keep Quick Finder handy</strong><span>Add it to your phone's home screen</span></div>
+          <button class="install-mobile" id="install-mobile" type="button" aria-label="Add Quick Finder to your phone">Add to phone</button>
+        </div>
+        <section class="location-strip" aria-label="Choose where to search in Yorkshire">
+          <div class="location-topline">
+            <span class="location-heading"><span aria-hidden="true">◎</span> WHERE SHALL WE LOOK?</span>
+            <strong class="location-current" id="location-current" aria-live="polite">No search area selected yet</strong>
+          </div>
+          <form class="location-form" id="location-form" autocomplete="off">
+            <label for="place-input" id="place-label">ENTER A TOWN OR POSTCODE</label>
+            <div class="location-entry-row">
+              <input id="place-input" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. Ackworth or WF7 7JL" aria-describedby="location-note" enterkeyhint="search">
+              <button class="apply-location" id="apply-location" type="submit">Search this area</button>
+            </div>
+          </form>
+          <div class="location-bottom">
+            <button class="location-button" id="use-location" type="button"><span aria-hidden="true">⌖</span> Use my current location</button>
+            <span class="location-note" id="location-note" role="status" aria-live="polite">Enter a town above, or use your phone’s location</span>
+          </div>
+          <div class="town-suggestions" id="town-suggestions" aria-label="Suggested towns" hidden></div>
+        </section>
+        <nav class="quick-questions" id="quick-questions" aria-label="Quick search categories">
+          <span class="quick-questions-title">EXPLORE YORKSHIRE</span>
+          <div class="quick-questions-inner">
+            <button type="button" data-query="Find a café or coffee nearby"><span>☕</span> Coffee &amp; cafés</button>
+            <button type="button" data-query="Find a walk nearby"><span>↟</span> Walks</button>
+            <button type="button" data-query="Find a pub nearby"><span>♧</span> Pubs</button>
+            <button type="button" data-query="Find shopping nearby"><span>🛍</span> Shopping</button>
+            <button type="button" data-query="What's on nearby this weekend?"><span>✦</span> What's on</button>
+            <button type="button" data-query="Find entertainment nearby"><span>♫</span> Entertainment</button>
+            <button type="button" data-query="Things to do with the family nearby"><span>☼</span> Family days out</button>
+            <button type="button" data-query="Find historic places nearby"><span>⌘</span> Historic places</button>
+          </div>
+        </nav>
+        <div class="voice-hero" aria-label="Voice search">
+          <button type="button" class="big-voice-action" id="big-voice-action" aria-pressed="false" aria-label="Ask by voice"><svg class="voice-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12.5" rx="3" stroke="currentColor" stroke-width="2"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 18v3M9 21h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="voice-label">Tap to ask by voice</span></button>
+          <div class="voice-live-status" id="voice-live-status" role="status" aria-live="polite"></div>
+        </div>
+        <div class="radius-strip"><span>LOOK WITHIN</span><div id="radius-options" role="group" aria-label="Search radius"><button type="button" data-radius="2">2 miles</button><button type="button" data-radius="5" class="selected">5 miles</button><button type="button" data-radius="10">10 miles</button><button type="button" data-radius="20">20 miles</button></div></div>
+        <div class="conversation" id="conversation" role="log" aria-live="polite" aria-relevant="additions">
+          <div class="message assistant-message greeting"><div class="assistant-icon" aria-hidden="true">✳</div><div class="message-body"><p class="greeting-label">HELLO, EXPLORER</p><p>What can I help you find in Yorkshire?</p><p class="subtle">Pick an idea below or ask me in your own words.</p></div></div>
+
+
+        </div>
+        <nav class="quick-questions quick-questions-bottom" id="quick-questions-bottom" aria-label="Quick search categories (bottom)">
+          <span class="quick-questions-title">EXPLORE YORKSHIRE</span>
+          <div class="quick-questions-inner">
+            <button type="button" data-query="Find a café or coffee nearby"><span>☕</span> Coffee &amp; cafés</button>
+            <button type="button" data-query="Find a walk nearby"><span>↟</span> Walks</button>
+            <button type="button" data-query="Find a pub nearby"><span>♧</span> Pubs</button>
+            <button type="button" data-query="Find shopping nearby"><span>🛍</span> Shopping</button>
+            <button type="button" data-query="What's on nearby this weekend?"><span>✦</span> What's on</button>
+            <button type="button" data-query="Find entertainment nearby"><span>♫</span> Entertainment</button>
+            <button type="button" data-query="Things to do with the family nearby"><span>☼</span> Family days out</button>
+            <button type="button" data-query="Find historic places nearby"><span>⌘</span> Historic places</button>
+          </div>
+        </nav>
+        <form class="composer" id="chat-form">
+          <label class="sr-only" for="chat-input">Ask Quick Finder a question</label>
+          <div class="input-shell"><textarea id="chat-input" rows="1" maxlength="320" placeholder="Ask about Yorkshire…" enterkeyhint="send"></textarea><button class="voice-input" id="voice-input" type="button" aria-label="Ask by voice" title="Ask by voice"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11.3a6.5 6.5 0 0 0 13 0M12 18v3M9 21h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button class="send" id="send" type="submit" title="Send your question" aria-label="Send your question"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12 14-7-4 14-3.5-6.5L5 12Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m11.5 12.5 7.5-7.5" stroke="currentColor" stroke-width="1.7"/></svg></button></div>
+          <div id="voice-feedback" class="voice-feedback" role="status" aria-live="polite" hidden></div>
+          <div class="composer-caption"><span id="data-status">Checking White Shire listings…</span><span>No invented listings. Ever.</span><span class="version-note" id="version-note" hidden></span></div>
+        </form>
+      </section>
+    </main>
+    <footer class="site-footer"><span>THE WHITE SHIRE · MADE FOR EXPLORING</span><span>Discover Yorkshire walks, attractions, independent coffee and more.</span><small class="data-attribution">Additional Yorkshire town and village names: © Ordnance Survey Open Names, available under the Open Government Licence v3.0, via postcodes.io. Pub listings include Food Standards Agency data: contains public sector information licensed under the Open Government Licence v3.0. Postcode locations: Contains Ordnance Survey, Royal Mail and National Statistics data © respective Crown / Royal Mail copyright and database rights (postcodes.io).</small>
+</footer>
+  </div>
+  <dialog id="install-help" aria-labelledby="install-help-title" class="install-dialog">
+    <h2 id="install-help-title">Keep Quick Finder handy</h2>
+    <p>Put The White Shire Quick Finder on your phone's home screen so you can open it in one tap.</p>
+    <div id="install-steps"></div>
+    <button type="button" id="dismiss-install" class="dismiss-install">Got it</button>
+  </dialog>
+
+  <script src="/app.js" defer></script>
+  <script src="/pwa.js" defer></script>
+</body>
+</html>

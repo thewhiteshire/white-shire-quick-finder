@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-label="Decorative half Yorkshire white rose">
+  <!-- Transparent geometric line-art interpretation of the five-petalled white rose of York.
+       Cropped naturally at the right edge of the discovery panel. -->
+  <g transform="translate(455 410)" fill="none" stroke="#D9B34B" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.78">
+    <g fill="#D9B34B" fill-opacity="0.045">
+      <path id="outer-petal" d="M -64 -76 C -132 -111 -166 -182 -146 -262 C -129 -324 -61 -363 0 -376 C 61 -363 129 -324 146 -262 C 166 -182 132 -111 64 -76 C 20 -51 -20 -51 -64 -76 Z"/>
+      <use href="#outer-petal" transform="rotate(72)"/>
+      <use href="#outer-petal" transform="rotate(144)"/>
+      <use href="#outer-petal" transform="rotate(216)"/>
+      <use href="#outer-petal" transform="rotate(288)"/>
+    </g>
+    <g stroke-width="6" opacity="0.28" fill="#D9B34B" fill-opacity="0.035">
+      <path id="inner-petal" d="M -38 -35 C -75 -70 -93 -128 -57 -172 C -37 -199 -10 -214 0 -216 C 10 -214 37 -199 57 -172 C 93 -128 75 -70 38 -35 C 13 -18 -13 -18 -38 -35 Z"/>
+      <use href="#inner-petal" transform="rotate(72)"/>
+      <use href="#inner-petal" transform="rotate(144)"/>
+      <use href="#inner-petal" transform="rotate(216)"/>
+      <use href="#inner-petal" transform="rotate(288)"/>
+    </g>
+    <circle r="69" fill="#D9B34B" fill-opacity="0.07" stroke-width="6"/>
+    <circle r="35" stroke-width="6"/>
+    <g fill="#D9B34B" fill-opacity="0.14" stroke-width="4">
+      <circle cx="0" cy="-49" r="12"/>
+      <circle cx="47" cy="-15" r="12"/>
+      <circle cx="30" cy="40" r="12"/>
+      <circle cx="-30" cy="40" r="12"/>
+      <circle cx="-47" cy="-15" r="12"/>
+    </g>
+  </g>
+</svg>

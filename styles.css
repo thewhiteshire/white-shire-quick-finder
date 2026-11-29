@@ -1,0 +1,302 @@
+/* The White Shire Quick Finder — cohesive responsive design, 30 October 2026.
+   No fixed-height mobile viewport; all content can scroll naturally. */
+:root {
+  --navy:#111b34;--navy-deep:#0b152a;--navy-card:#202e4b;--navy-card-2:#293956;
+  --yellow:#f3ca32;--yellow-bright:#ffdd57;--text:#f8faff;--muted:#c6d0e2;
+  --line:#43536f;--shadow:0 24px 55px rgba(3,10,26,.22);
+  font:16px/1.5 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  color:var(--text);background:var(--navy-deep);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:auto}
+body{margin:0;min-width:320px;min-height:100%;background:radial-gradient(circle at 12% 0%,#22375a 0%,transparent 50%),var(--navy-deep)}
+button,textarea,input{font:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.65;cursor:wait}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
+[hidden]{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.app{max-width:1500px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:13px clamp(16px,3vw,40px);border-bottom:3px solid var(--yellow);background:#0e192e}
+.brand{display:inline-flex;align-items:center;min-width:0;text-decoration:none}
+.brand-logo{display:block;width:clamp(190px,23vw,260px);height:auto;background:white;padding:6px 12px;border-radius:8px;object-fit:contain}
+.top-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.top-pill{display:inline-flex;align-items:center;gap:7px;border:1px solid #d4ae2e;background:#182b49;color:var(--yellow);font-size:11px;font-weight:800;letter-spacing:.045em;padding:10px 12px;border-radius:8px;white-space:nowrap}
+.top-pill-light{color:#f4dc83;font-weight:600}
+.status-dot{width:7px;height:7px;background:var(--yellow);border-radius:50%}
+.top-exit{text-decoration:none;font-size:12px;font-weight:700;color:#e9edf6}
+.top-exit:hover{text-decoration:underline}
+.install-app{background:transparent;color:var(--yellow);border:1px solid var(--yellow);border-radius:8px;padding:10px 13px;font-weight:800;font-size:12px}
+.install-app:hover{background:#293653}
+.shell{display:grid;grid-template-columns:minmax(295px,.82fr) minmax(470px,1.18fr);align-items:start;gap:22px;padding:26px clamp(16px,3vw,40px) 12px;flex:1}
+.discovery-panel{position:sticky;top:24px;isolation:isolate;overflow:hidden;min-height:665px;padding:0;background:linear-gradient(165deg,#253b61 0%,#141f3a 63%,#10192f 100%);border:1px solid #4a5977;border-radius:22px;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.panel-art,.panel-art-inner{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:-1}
+/* Yorkshire identity: a five-petal white rose of York, expressed as subdued gold
+   architectural line art. It is decorative, never part of the interactive UI. */
+.art-rose{position:absolute;right:-250px;top:70px;width:640px;height:640px;max-width:none;opacity:.30;background:url('/assets/yorkshire-rose-heraldic.svg') center center / contain no-repeat;filter:drop-shadow(0 0 32px #ffffff14);transform:none;transform-origin:center center}
+.art-grid{position:absolute;inset:0;opacity:.10;background-image:linear-gradient(#d0d9ef 1px,transparent 1px),linear-gradient(90deg,#d0d9ef 1px,transparent 1px);background-size:55px 55px}
+.discovery-content{padding:clamp(28px,4vw,57px);flex:1;display:flex;flex-direction:column}
+.eyebrow{color:var(--yellow);font-size:11px;font-weight:850;letter-spacing:.14em;display:flex;align-items:center;gap:10px;margin:0 0 48px}
+.eyebrow-line{width:28px;height:2px;background:var(--yellow)}
+.discovery-panel h1{font-size:clamp(43px,4.5vw,70px);line-height:1.07;letter-spacing:-.05em;font-weight:850;margin:0;color:white}
+.discovery-panel h1 em{font-style:normal;color:var(--yellow)}
+.intro{font-size:16px;line-height:1.8;color:var(--muted);max-width:390px;margin:25px 0 25px}
+.examples{display:flex;flex-direction:column;gap:6px;border-top:1px solid #ffffff35;margin-top:auto;padding-top:20px}
+.examples-title{color:var(--yellow);font-size:10px;font-weight:850;letter-spacing:.16em;margin-bottom:6px}
+.example{display:flex;align-items:center;gap:13px;text-align:left;border:0;border-radius:12px;padding:10px;background:transparent;color:white;font-size:14px}
+.example>span:first-child{display:grid;place-items:center;background:#364c6e;width:35px;height:35px;flex:0 0 35px;border-radius:10px}
+.example:hover,.example:focus-visible{background:#273956}
+.example-arrow{margin-left:auto;color:var(--yellow)}
+.panel-footer{padding:18px 24px;border-top:1px solid #ffffff25;font-size:10px;letter-spacing:.09em;color:#aebbd2;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.panel-footer span span{color:var(--yellow)}
+.chat-panel{min-width:0;display:flex;flex-direction:column;background:var(--navy);border:1px solid #485779;border-radius:22px;overflow:hidden;box-shadow:var(--shadow)}
+.chat-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 24px;border-bottom:1px solid var(--line);background:#14223c}
+.chat-heading{display:flex;align-items:center;gap:12px;min-width:0}
+.avatar{display:grid;place-items:center;background:var(--yellow);color:#101a33;font-size:29px;font-weight:800;flex:0 0 44px;width:44px;height:44px;border-radius:12px}
+.chat-heading strong{display:block;font-size:19px;font-weight:800;line-height:1.2}
+.chat-heading small{display:block;font-size:12px;color:var(--muted);margin-top:3px}
+.new-chat{border:1px solid #687996;background:#263650;color:#fff;padding:9px 12px;border-radius:9px;font-size:12px;font-weight:700;white-space:nowrap}
+.new-chat:hover{background:#334565}
+/* The location is an actual input, not text floating on a dark card.
+   Selected area stays visible above the change box on desktop and mobile. */
+.location-strip{display:flex;flex-direction:column;gap:10px;margin:21px 23px 0;padding:17px 18px;background:#203352;border:2px solid #e9c23a;border-radius:14px}
+.location-topline{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 12px}
+.location-heading{color:var(--yellow-bright);font-size:11px;font-weight:900;letter-spacing:.08em}
+.location-heading>span{font-size:17px;vertical-align:-1px}
+.location-current{color:#fff;font-size:14px;font-weight:800;line-height:1.35}
+.location-form{display:block;min-width:0}
+.location-form label{display:block;margin-bottom:6px;color:#e2eaff;font-size:11px;font-weight:800;letter-spacing:.08em}
+.location-entry-row{display:flex;gap:8px;min-width:0}
+.location-entry-row input{min-width:0;flex:1;width:100%;height:49px;padding:11px 13px;background:#fff;color:#101b32;border:2px solid #fff;border-radius:9px;font-size:16px;font-weight:700;outline:none;box-shadow:inset 0 0 0 1px #d9dfe9}
+.location-entry-row input::placeholder{color:#57677c;font-weight:500;opacity:1}
+.location-entry-row input:focus{border-color:#f3ca32;box-shadow:0 0 0 3px #f3ca3260}
+.location-entry-row input[aria-invalid="true"]{border-color:#ffad6d;box-shadow:0 0 0 2px #ffad6d55}
+.apply-location{flex:0 0 auto;min-height:49px;padding:10px 17px;border:2px solid #f3ca32;border-radius:9px;background:var(--yellow);color:#101b32;font-size:13px;font-weight:900;white-space:nowrap}
+.apply-location:hover,.apply-location:focus-visible{background:var(--yellow-bright)}
+.location-bottom{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
+.location-button{border:1px solid #8196b4;border-radius:9px;padding:9px 12px;background:#142542;color:#fff;font-size:12px;font-weight:750;white-space:normal;line-height:1.3}
+.location-button:hover{background:#304a72}
+.location-note{display:block;flex:1;min-width:180px;color:#d7e2f2;font-size:11px;line-height:1.35}
+.radius-strip{margin:15px 24px 0;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.radius-strip>span{color:var(--yellow);font-size:10px;letter-spacing:.15em;font-weight:850;white-space:nowrap}
+.radius-strip>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;flex:1;max-width:390px}
+.radius-strip button{border:1px solid #d2ad32;border-radius:8px;background:#182d4c;color:#ffe17c;font-size:11px;padding:9px 4px;font-weight:700;white-space:nowrap}
+.radius-strip button:hover{background:#31476c;color:#ffeb92}
+.radius-strip button.selected{background:var(--yellow);border-color:var(--yellow);color:#101a33;font-weight:850}
+/* The conversation is never stretched to a screen height until the user has results. */
+.conversation{padding:20px 23px 0;min-width:0;overflow:visible}
+.message{display:flex;gap:0;margin:0 0 14px}
+.assistant-icon{display:none} /* Stars in every answer made the content appear staggered. */
+.message-body{background:#253553;border:1px solid #435573;border-radius:14px;padding:14px 17px;font-size:14px;line-height:1.55;max-width:94%;min-width:0;overflow-wrap:anywhere}
+.message-body p{margin:0 0 8px}.message-body p:last-child{margin-bottom:0}
+.greeting{justify-content:center}.greeting .message-body{padding:21px 18px;max-width:100%;width:100%;text-align:center;border-radius:15px}
+.greeting .message-body>p:nth-child(2){font-size:clamp(17px,1.65vw,21px);font-weight:800;line-height:1.32;margin-bottom:8px}
+.greeting-label{color:var(--yellow);font-size:10px;font-weight:850;letter-spacing:.13em;margin-bottom:8px!important}
+.subtle{color:#d2dbea}
+.user-message{justify-content:flex-end}
+.user-message .message-body{background:#394b6a;border-radius:15px 15px 5px 15px}
+.voice-hero{margin:18px 23px 0}
+.voice-mark{width:27px;height:27px;flex:none}
+.big-voice-action{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:0;min-height:54px;background:var(--yellow);border:1px solid #d3ae20;border-radius:11px;color:#101a33;font-size:15px;font-weight:850;box-shadow:0 7px 18px #050c2045}
+.big-voice-action:hover{background:var(--yellow-bright)}
+.big-voice-action.listening{background:#ffe482;box-shadow:0 0 0 4px #f3ca3255;animation:voicePulse 1.3s infinite}
+.big-voice-action.processing{background:#b8c7df;box-shadow:none}
+.voice-live-status{min-height:0;margin:6px 0 0;text-align:center;color:#f5da7d;font-size:12px;line-height:1.5}
+.voice-live-status:empty{display:none}
+.quick-questions{margin:10px 23px 0;padding-top:15px;border-top:1px solid var(--line)}
+.quick-questions-title{display:block;color:var(--yellow);font-weight:850;letter-spacing:.12em;font-size:11px;margin-bottom:12px;text-align:center}
+.quick-questions-inner{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.quick-questions button{min-width:0;min-height:49px;background:#172c4a;border:2px solid var(--yellow);color:#ffdb59;border-radius:10px;padding:9px 8px;text-align:center;font-weight:750;font-size:12px;line-height:1.25;display:flex;align-items:center;justify-content:center;gap:5px}
+.quick-questions button span{color:var(--yellow);font-size:17px}
+.quick-questions button:hover{border-color:var(--yellow-bright);background:#31476c;color:#ffea8d}
+.quick-questions button.selected{background:var(--yellow);border-color:var(--yellow);color:#111b34}
+.quick-questions button.selected span{color:#111b34}
+.result-list{display:grid;gap:12px;margin:8px 0 14px}
+.result-card{padding:15px 16px;border:1px solid #506282;border-top:3px solid var(--yellow);background:#253553;border-radius:12px;min-width:0}
+.result-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.result-name{font-weight:850;font-size:16px;line-height:1.3}
+.result-distance{white-space:nowrap;background:#4c452b;color:#ffe27b;padding:4px 7px;border-radius:6px;font-size:11px;font-weight:800}
+.result-type{display:block;font-size:10px;color:var(--yellow);text-transform:uppercase;font-weight:800;letter-spacing:.1em;margin:6px 0}
+.result-desc{font-size:13px;color:#d3dcee;line-height:1.6;margin:8px 0 12px}
+.result-meta{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}
+.result-meta span{font-size:11px;color:#d7e0ef;background:#354761;padding:5px 8px;border-radius:5px}
+.result-links{display:flex;justify-content:flex-start;flex-wrap:wrap;gap:8px 16px;margin-top:14px}
+.result-links a{color:var(--yellow);text-decoration-thickness:2px;text-underline-offset:4px;font-size:14.5px;font-weight:800;padding:4px 0;display:inline-block}
+.followup-controls{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:12px 0 15px}
+.followup-controls button{border:1px solid var(--yellow);background:#192e4d;color:#ffe07b;padding:9px 11px;border-radius:8px;font-size:12px;font-weight:750}
+.notice{margin:12px 0;border-left:3px solid var(--yellow);background:#343346;color:#ffedbd;padding:9px 11px;border-radius:5px;font-size:12px}
+.loading-row{display:flex;gap:6px}.loading-row i{width:7px;height:7px;border-radius:50%;background:var(--yellow);animation:loading 1s infinite alternate}.loading-row i:nth-child(2){animation-delay:.2s}.loading-row i:nth-child(3){animation-delay:.4s}
+.composer{padding:16px 23px 19px;margin-top:16px;border-top:1px solid var(--line);background:#14223c}
+.input-shell{display:flex;align-items:flex-end;gap:8px;padding:6px;background:#23324e;border:1px solid #64738e;border-radius:12px}
+.input-shell:focus-within{border-color:var(--yellow);box-shadow:0 0 0 2px #f3ca3230}
+.input-shell textarea{min-height:42px;max-height:120px;flex:1;min-width:0;resize:vertical;border:0;outline:0;background:transparent;color:white;font-size:16px;line-height:1.45;padding:10px 7px}
+.input-shell textarea::placeholder{color:#c7d1e1}
+.voice-input,.send{display:grid;place-items:center;flex:0 0 46px;width:46px;height:46px;border-radius:9px}
+.voice-input{background:#354762;color:#fff;border:1px solid #62738e}
+.voice-input svg,.send svg{width:23px;height:23px}
+.voice-input.listening{background:#ffe182;color:#111b34;animation:voicePulse 1.3s infinite}
+.voice-input.processing{background:#60718a}
+.send{border:1px solid #dcb52d;background:var(--yellow);color:#101a33}
+.send:hover{background:var(--yellow-bright)}
+.voice-feedback{margin-top:8px;padding:8px 10px;border-left:3px solid var(--yellow);background:#3d3840;color:#ffe4a0;border-radius:5px;font-size:12px}
+.composer-caption{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:9px;color:#aab9ce;font-size:10px}
+.composer-caption .warn{color:#ffdf88}
+.site-footer{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px clamp(16px,3vw,40px) 24px;color:#a8b6cb;font-size:10px;letter-spacing:.04em;flex-wrap:wrap}
+/* Installed-app invitation: visible at phone width without depending on user-agent detection. */
+.mobile-install-banner{display:none}
+/* Keep installation status visible, including when running standalone. */
+@media(max-width:700px){
+  .top-actions .install-app{display:none!important}
+  .mobile-install-banner{
+    display:flex;align-items:center;gap:10px;
+    margin:7px 14px 0;padding:10px 11px;
+    border:1px solid var(--yellow);border-radius:13px;
+    background:#182c49;color:#f8faff;
+  }
+  .mobile-install-icon{width:38px;height:38px;flex:none;border-radius:50%;object-fit:contain;background:#fff}
+  .mobile-install-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;line-height:1.25}
+  .mobile-install-copy strong{font-size:12px;font-weight:800}
+  .mobile-install-copy span{font-size:10px;color:#c6d0e2}
+  .install-mobile{flex:none;min-height:38px;border:0;border-radius:9px;padding:7px 11px;background:var(--yellow);color:var(--navy-deep);font-size:12px;font-weight:800;white-space:nowrap}
+  .install-mobile:active{background:var(--yellow-bright)}
+}
+@media(max-width:360px){
+  .mobile-install-banner{gap:7px;padding:8px}
+  .mobile-install-icon{width:32px;height:32px}
+  .mobile-install-copy span{font-size:9px}
+  .mobile-install-copy strong{font-size:11px}
+  .install-mobile{font-size:11px;padding:7px 8px}
+}
+.install-dialog{color:#17243d;background:#fff;max-width:min(420px,calc(100vw - 32px));border:1px solid #e4e7f1;border-radius:15px;padding:24px;box-shadow:0 18px 60px #0006}
+.install-dialog::backdrop{background:#02091cb8}
+.install-dialog h2{margin-top:0}.install-dialog ol{padding-left:22px;line-height:1.8}
+.dismiss-install{padding:11px 16px;border:0;border-radius:8px;background:#f3ca32;color:#111b34;font-weight:850}
+@keyframes voicePulse{50%{box-shadow:0 0 0 9px #f3ca3220}}
+@keyframes loading{to{opacity:.25;transform:translateY(-2px)}}
+/* Tablet: retain one clear column instead of squeezing two panels. */
+@media(max-width:1050px){
+ .shell{grid-template-columns:1fr;max-width:850px;width:100%;margin:0 auto}
+ .discovery-panel{min-height:0;position:static}
+ .discovery-content{padding:25px 30px}
+ .discovery-panel h1{font-size:43px}.discovery-panel h1 br{display:none}
+ .discovery-panel h1 em{margin-left:9px}
+ .eyebrow{margin:0 0 13px}.intro{margin:11px 0 0;max-width:none}
+ .examples,.panel-footer{display:none}
+}
+/* Phone: the full experience is in normal document flow; no fixed heights, no empty area. */
+@media(max-width:700px){
+ .topbar{padding:10px 14px;min-height:72px;gap:8px;justify-content:center;flex-wrap:wrap}
+ .brand-logo{width:clamp(175px,53vw,210px);padding:5px 9px;border-radius:7px}
+ .top-actions{gap:7px}.top-pill,.top-exit{display:none}
+ .install-app{font-size:11px;padding:8px 9px;white-space:nowrap}
+ .shell{display:block;padding:0;width:100%;max-width:none}
+ .discovery-panel{display:none}
+ .chat-panel{border:0;border-radius:0;min-height:0;box-shadow:none;background:transparent;overflow:visible}
+ .chat-header{padding:15px 14px 13px}
+ .avatar{width:36px;height:36px;flex-basis:36px;border-radius:9px;font-size:25px}
+ .chat-heading strong{font-size:17px}.chat-heading small{font-size:11px}
+ .new-chat{padding:8px 10px;font-size:11px}.new-chat span{display:inline}
+ .location-strip{margin:13px 14px 0;padding:14px;gap:10px;text-align:left}
+ .location-topline{flex-direction:column;align-items:stretch;gap:4px}
+ .location-current{font-size:15px}
+ .location-form label{font-size:11px}
+ .location-entry-row{flex-direction:column;gap:8px}
+ .location-entry-row input{width:100%;font-size:16px;min-height:52px}
+ .apply-location{width:100%;min-height:51px;font-size:15px}
+ .location-bottom{flex-direction:column;align-items:stretch;gap:7px}
+ .location-button{font-size:13px;padding:10px 14px;width:100%;min-height:44px}
+ .location-note{min-width:0;font-size:11px;text-align:center}
+ .radius-strip{margin:14px 14px 0;display:block;text-align:center}
+ .radius-strip>span{display:block;margin-bottom:9px}
+ .radius-strip>div{max-width:none;gap:7px}
+ .radius-strip button{font-size:11px;min-height:43px}
+ .conversation{padding:19px 14px 0}
+ .message{gap:0;margin-bottom:12px}
+ .message-body{max-width:94%;padding:12px 14px;font-size:13px}
+ .greeting .message-body{padding:19px 14px;max-width:100%;border-radius:14px}
+ .greeting .message-body>p:nth-child(2){font-size:17px}
+ .voice-hero{margin:14px 14px 0}
+ .big-voice-action{width:100%;margin:0;min-height:54px;font-size:14px}
+ .voice-live-status{margin:0 0 8px;text-align:center}
+ .quick-questions{margin:12px 14px 0;padding-top:17px}
+ .quick-questions-inner{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .quick-questions button{min-height:54px;font-size:13px;letter-spacing:.005em}
+ .result-list,.followup-controls{margin-left:0}.notice{margin-left:0}
+ .result-card{padding:12px}.result-name{font-size:15px}
+ .composer{padding:15px 14px calc(18px + env(safe-area-inset-bottom,0px));margin-top:17px}
+ .composer-caption{font-size:10px;justify-content:center;text-align:center}
+ .site-footer{display:none}
+}
+@media(max-width:360px){
+ .location-strip{padding:12px}
+ .location-entry-row input{padding-inline:10px}
+ .radius-strip button{font-size:10px;padding-inline:2px}
+ .composer-caption span:last-child{display:none}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;scroll-behavior:auto!important}}
+
+/* Desktop controls remain a consistent 3 × 2 grid. No changes to phone layout. */
+@media (min-width: 1051px) {
+  .quick-questions-inner { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:stretch; gap:10px; }
+  .quick-questions-inner > button { width:100%; min-width:0; min-height:52px; }
+}
+
+/* Give the seventh category a balanced full-width row on large displays. */
+@media(min-width:1051px){.quick-questions-inner>button:last-child:nth-child(3n+1){grid-column:span 3;}}
+
+/* Quieter source attribution: one common FSA opening-status notice below the results. */
+.result-type.external-hygiene{color:#bbcce1;font-size:10px;letter-spacing:.055em}
+.location-current{font-size:15px}
+@media(max-width:700px){.location-current{font-size:16px;line-height:1.5}}
+
+/* Public coverage transparency: visible on both phones and desktop. */
+.coverage-note{display:flex;align-items:flex-start;gap:10px;margin:12px 16px 8px;padding:12px 14px;border:1px solid #53617d;border-radius:12px;background:#1b2b46;color:#e6ebf4}
+.coverage-note p{font-size:12px;line-height:1.45;margin:0}
+.coverage-note strong{color:#ffdf68}
+.coverage-note-dot{flex:0 0 7px;height:7px;border-radius:100%;background:#ffdf68;margin-top:6px}
+@media(max-width:700px){.coverage-note{margin:9px 12px 4px;padding:10px 12px}.coverage-note p{font-size:11.5px}}
+
+/* Spelling suggestions appear only when town search cannot safely resolve. */
+.town-suggestions[hidden]{display:none!important}
+.town-suggestions{display:flex;flex-wrap:wrap;gap:7px;margin:10px 23px 1px}
+.town-suggestion{border:1px solid var(--yellow);border-radius:8px;background:#1b2d4c;color:#ffdf76;font-weight:750;padding:9px 12px;min-height:42px;font-size:13px}
+.town-suggestion:hover,.town-suggestion:focus-visible{background:#3c4b63;outline:2px solid var(--yellow);outline-offset:2px}
+
+/* Show on map (added 7 Nov 2026) */
+.map-control{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:10px;margin:4px 0 2px}
+.map-toggle{border:1px solid var(--yellow);background:#192e4d;color:#ffe07b;padding:9px 13px;border-radius:8px;font-size:12px;font-weight:750;cursor:pointer}
+.map-toggle:disabled{opacity:.7;cursor:progress}
+.map-box{width:100%}
+.result-map{width:100%;height:320px;border-radius:12px;border:1px solid #506282;overflow:hidden;background:#dfe5ee}
+.map-note{margin:7px 2px 0;color:var(--muted);font-size:11.5px;line-height:1.45;text-align:center}
+.finder-pin{background:transparent;border:0}
+.finder-dot span{width:12px!important;height:12px!important;background:var(--yellow)!important;border:2px solid var(--navy)!important;box-shadow:0 1px 3px rgba(0,0,0,.4)!important}
+.finder-pin span{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--navy);color:var(--yellow);border:2px solid var(--yellow);font:800 12px/1 system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.pin-no{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;margin-right:7px;border-radius:50%;background:var(--yellow);color:var(--navy);font-size:11px;font-weight:800;vertical-align:1px}
+.pin-popup{display:flex;flex-direction:column;gap:4px;color:#111b34;font-size:13px}
+.pin-popup strong{font-size:13.5px}
+.pin-popup .pin-dist{color:#4a5874;font-size:12px}
+.pin-popup .result-links{margin-top:6px;gap:8px}
+.pin-popup .result-links a{color:#0b3a8a;font-size:13px;padding:2px 0}
+@media (max-width:700px){.result-map{height:280px}}
+
+/* Upload date, so the owner can see at a glance that the newest version is showing. */
+.version-note{flex-basis:100%;text-align:center;color:#8e9fb8;font-size:10px;letter-spacing:.03em}
+
+/* Eight categories (Entertainment added 11 Nov 2026): the last of a 3-column row of two spans the gap. */
+@media(min-width:1051px){.quick-questions-inner>button:last-child:nth-child(3n+2){grid-column:span 2;}}
+
+/* 12 Nov 2026: category buttons moved to the top, above voice search */
+.quick-questions{border-top:0;padding-top:4px;margin-bottom:12px}
+/* 12 Nov 2026: second set of category buttons under the results, phones only */
+/* 12 Nov 2026: shown on every screen size (phones and laptops) */
+.quick-questions-bottom{display:block;border-top:1px solid var(--line);padding-top:15px;margin-top:14px}
+/* 12 Nov 2026: mileage row now sits just above the answers */
+.radius-strip{margin-bottom:8px}
+
+/* 28 Nov 2026: full address and Directions in map pin popups */
+.pin-popup .pin-addr{display:flex;flex-direction:column;gap:1px;color:#2b3852;font-size:12.5px;line-height:1.35}
+.pin-popup .pin-directions{align-self:flex-start;margin-top:4px;padding:6px 11px;border-radius:7px;background:var(--navy);color:var(--yellow);font-size:12.5px;font-weight:800;text-decoration:none;border:1px solid var(--yellow)}
+.pin-popup .pin-directions:hover,.pin-popup .pin-directions:focus-visible{background:#22345a;color:var(--yellow-bright)}

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Quick Finder · Exact positions</title>
+<style>
+:root{--navy:#111b34;--yellow:#f3ca32;--text:#f8faff;--muted:#c6d0e2;color-scheme:dark}
+body{margin:0;background:#0b152a;color:var(--text);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+main{max-width:640px;margin:0 auto;padding:28px 16px 48px}
+h1{font-size:26px;line-height:1.2;margin:0 0 12px}
+p{margin:0 0 14px;color:var(--muted)}
+ol{padding-left:22px;color:var(--muted)}
+.box{background:#1b2b46;border:1px solid #485779;border-radius:14px;padding:18px;margin:18px 0}
+button{font:inherit;font-weight:800;border-radius:10px;padding:14px 18px;border:2px solid var(--yellow);cursor:pointer;margin:6px 8px 6px 0}
+.go{background:var(--yellow);color:var(--navy)}
+.alt{background:transparent;color:var(--yellow)}
+button:disabled{opacity:.5;cursor:default}
+.bar{height:14px;background:#2a3a58;border-radius:7px;overflow:hidden;margin:10px 0}
+.bar span{display:block;height:100%;width:0;background:var(--yellow);transition:width .3s}
+.big{font-size:20px;font-weight:800;color:var(--text)}
+.small{font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<h1>Exact positions for the map</h1>
+<p>This looks up every White Shire listing’s address on OpenStreetMap, once, so the map pins land in the right place.</p>
+<ol>
+<li>Press <strong>Start</strong>.</li>
+<li>Leave this page open. It takes about <strong>30–40 minutes</strong>. You can carry on using your computer.</li>
+<li>When it says <strong>Finished</strong>, press <strong>Download the results</strong> and send that file to Claude.</li>
+</ol>
+<p class="small">If the page gets closed, open it again and press Start. It carries on where it stopped.</p>
+<div class="box">
+<div class="big" id="status">Ready.</div>
+<div class="bar"><span id="bar"></span></div>
+<div id="counts" class="small"></div>
+<button class="go" id="start" type="button">Start</button>
+<button class="alt" id="download" type="button" disabled>Download the results</button>
+</div>
+</main>
+<script src="/positions.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+{
+  "checked": "2026-10-30",
+  "items": [
+    {
+      "id": "local-boot-shoe-ackworth",
+      "n": "Boot & Shoe",
+      "t": "pub",
+      "s": "Local pub · externally verified",
+      "w": "Ackworth",
+      "p": "WF7 7DF",
+      "r": "Wakefield Road, Ackworth",
+      "a": null,
+      "o": null,
+      "u": "",
+      "web": "https://www.bootandshoeackworth.co.uk/",
+      "webLabel": "Pub website ↗",
+      "d": "Village pub on Wakefield Road offering drinks, food and live entertainment. Check the pub website before visiting.",
+      "sourceKind": "external",
+      "sourceNote": "Official pub website"
+    },
+    {
+      "id": "local-masons-ackworth",
+      "n": "Mason’s Arms",
+      "t": "pub",
+      "s": "Local pub · externally verified",
+      "w": "Ackworth",
+      "p": "WF7 7JD",
+      "r": "24 Bell Lane, Ackworth",
+      "a": null,
+      "o": null,
+      "u": "",
+      "web": "https://www.themasonsarmsackworth.co.uk/",
+      "webLabel": "Pub website ↗",
+      "d": "Traditional pub on Bell Lane, with food and drinks. Check its website for up-to-date details.",
+      "sourceKind": "external",
+      "sourceNote": "Official pub website"
+    },
+    {
+      "id": "local-angel-ackworth",
+      "n": "Angel Inn",
+      "t": "pub",
+      "s": "Local pub · externally verified",
+      "w": "Ackworth",
+      "p": "WF7 7AB",
+      "r": "Wakefield Road, Moor Top, Ackworth",
+      "a": null,
+      "o": null,
+      "u": "",
+      "web": "https://camra.org.uk/pubs/angel-inn-ackworth-134961",
+      "webLabel": "CAMRA details ↗",
+      "d": "Village pub on Wakefield Road, with food listed in CAMRA’s venue guide. Check directly before visiting.",
+      "sourceKind": "external",
+      "sourceNote": "CAMRA venue listing"
+    },
+    {
+      "id": "local-brown-cow-ackworth",
+      "n": "Brown Cow",
+      "t": "pub",
+      "s": "Local pub · externally verified",
+      "w": "Ackworth",
+      "p": "WF7 7EL",
+      "r": "Pontefract Road, High Ackworth",
+      "a": null,
+      "o": null,
+      "u": "",
+      "web": "https://camra.org.uk/index.php/pubs/brown-cow-ackworth-134964",
+      "webLabel": "CAMRA details ↗",
+      "d": "Pub on Pontefract Road in High Ackworth. Check the CAMRA record and contact the venue for current information.",
+      "sourceKind": "external",
+      "sourceNote": "CAMRA venue listing"
+    }
+  ]
+}
