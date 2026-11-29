@@ -1027,7 +1027,44 @@ const promptForLocation=()=>{
 };
 const emptyMessage="We haven't got anything to recommend here just yet, but we're expanding our Yorkshire listings all the time. Check back soon, or try searching a nearby town.";
 const labels={entertainment:'live entertainment ideas',coffee:'cafés and coffee spots',pub:'pubs',heritage:'historic places',walk:'walks and outdoor trails',event:'events',family:'family ideas',see:'places to explore',shop:'shopping ideas'};
-async function ask(query,rerun=false){const q=String(query||'').trim().slice(0,320);if(!q)return;const currentRequest=++state.requestNumber;
+
+// 29 Nov 2026 (v61): a map of Yorkshire on the start screen, with the Town Hubs.
+// Tapping a hub pin searches that town. It hides once a search runs, and comes
+// back with "Start again".
+const startMapState={map:null,layer:null,L:null};
+async function initStartMap(){
+  const box=$('start-map'),canvas=$('start-map-canvas');
+  if(!box||!canvas)return;
+  try{
+    const L=startMapState.L||await loadLeaflet();
+    startMapState.L=L;
+    if(!startMapState.map){
+      const map=L.map(canvas,{scrollWheelZoom:false,attributionControl:true});
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(map);
+      map.fitBounds([[53.35,-2.45],[54.6,0.1]]);
+      startMapState.map=map;startMapState.layer=L.layerGroup().addTo(map);
+    }
+    startMapState.layer.clearLayers();
+    for(const h of state.hubs||[]){
+      if(!coordOK(h.a,h.o)||!h.n)continue;
+      const m=L.circleMarker([h.a,h.o],{radius:8,color:'#111b34',weight:2,fillColor:'#f3ca32',fillOpacity:1}).addTo(startMapState.layer);
+      const pop=el('div','start-map-pop');
+      pop.append(el('strong','',h.n+' Town Hub'));
+      const go=el('button','','Search around '+h.n);go.type='button';
+      go.addEventListener('click',()=>{const input=$('place-input');if(input){input.value=h.n;applyTypedLocation();}startMapState.map.closePopup();});
+      pop.append(go);
+      m.bindPopup(pop);m.bindTooltip(h.n,{direction:'top'});
+    }
+    setTimeout(()=>startMapState.map&&startMapState.map.invalidateSize(),60);
+  }catch(e){box.hidden=true;}
+}
+function showStartMap(show){
+  const box=$('start-map');if(!box)return;
+  box.hidden=!show;
+  if(show&&startMapState.map)setTimeout(()=>startMapState.map.invalidateSize(),60);
+}
+
+async function ask(query,rerun=false){showStartMap(false);const q=String(query||'').trim().slice(0,320);if(!q)return;const currentRequest=++state.requestNumber;
   // Only show the current selection. Keeping every previous answer made new
   // categories appear beneath long result lists, where people missed them.
   log.replaceChildren();
@@ -1260,7 +1297,7 @@ async function load(){try{
   // A real published venue/start postcode provides a more useful area location
   // than the centre of its nearest town. The batch is server-cached for a week.
   if(postcodeResponse?.ok){try{const postcodeData=await postcodeResponse.json();for(const [pc,coords] of Object.entries(postcodeData.geo||{})){if(coordOK(coords?.[0],coords?.[1]))state.geo[pc]=coords;}}catch{}}
-  state.towns=preview.towns||{};state.hubs=preview.hubs||[];for(const [name,postcode] of [['Brockadale','WF83LJ'],['Nostell','WF41QE'],['Wintersett','WF42EB'],['Kippax','LS257LY']]){const loc=state.geo[postcode];if(loc&&coordOK(loc[0],loc[1]))state.towns[name]=loc;}for(const h of state.hubs){if(coordOK(h.a,h.o))state.towns[h.n]=[h.a,h.o];}
+  state.towns=preview.towns||{};state.hubs=preview.hubs||[];initStartMap();for(const [name,postcode] of [['Brockadale','WF83LJ'],['Nostell','WF41QE'],['Wintersett','WF42EB'],['Kippax','LS257LY']]){const loc=state.geo[postcode];if(loc&&coordOK(loc[0],loc[1]))state.towns[name]=loc;}for(const h of state.hubs){if(coordOK(h.a,h.o))state.towns[h.n]=[h.a,h.o];}
   if(liveResponse?.ok){const live=await liveResponse.json();if((live.mode==='live'||live.mode==='partial')&&Array.isArray(live.items)){
     state.blogStatus=live.blogStatus||'unavailable';
     // The Worker uses a separate field for optional CMS failures (including
@@ -1275,6 +1312,7 @@ async function load(){try{
       combined.push(...preview.items.filter(x=>x.b===true).map(x=>({...x,datedWalkPreview:true})));
     }
     if(Array.isArray(live.hubs)&&live.hubs.length)state.hubs=live.hubs;
+    initStartMap();
     for(const x of live.hubs||[]){if(coordOK(x.a,x.o))state.towns[x.n]=[x.a,x.o];}
     await addLivePostcodes(combined);
     state.items=decorate(combined);state.mode='live';
@@ -1542,6 +1580,7 @@ for(const btn of [speechButton,bigVoiceButton])if(btn)btn.addEventListener('clic
 checkVoiceService();
 
 $('new-chat').addEventListener('click',()=>{
+  showStartMap(true);
   if(nativeRecognition){recognitionErrored=true;try{nativeRecognition.abort();}catch{}nativeRecognition=null;}
   if(mediaRecorder?.state==='recording'){discardRecording=true;try{mediaRecorder.stop();}catch{}}
   if(voiceTimer){clearTimeout(voiceTimer);voiceTimer=null;}

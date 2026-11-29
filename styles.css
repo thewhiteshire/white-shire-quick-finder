@@ -300,3 +300,12 @@ a{color:inherit}
 .pin-popup .pin-addr{display:flex;flex-direction:column;gap:1px;color:#2b3852;font-size:12.5px;line-height:1.35}
 .pin-popup .pin-directions{align-self:flex-start;margin-top:4px;padding:6px 11px;border-radius:7px;background:var(--navy);color:var(--yellow);font-size:12.5px;font-weight:800;text-decoration:none;border:1px solid var(--yellow)}
 .pin-popup .pin-directions:hover,.pin-popup .pin-directions:focus-visible{background:#22345a;color:var(--yellow-bright)}
+
+/* 29 Nov 2026 (v61): map shown on the start screen */
+.start-map{margin:14px 23px 0}
+.start-map[hidden]{display:none}
+.start-map-canvas{height:260px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#e8edf3}
+.start-map-note{margin:7px 2px 0;font-size:12px;color:var(--muted);text-align:center}
+.start-map-pop strong{display:block;margin-bottom:6px}
+.start-map-pop button{background:#111b34;color:#f3ca32;border:1px solid #f3ca32;border-radius:999px;padding:6px 12px;font-weight:700;cursor:pointer}
+@media (min-width:900px){.start-map-canvas{height:320px}}
