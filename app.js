@@ -309,7 +309,7 @@ const osmAlreadyListed=(c,y)=>{
 };
 const SHOP_MAJOR_NAME=/\b(market|markets|market hall|shopping centre|shopping center|outlet|designer outlet|outlet shopping|high street|town centre|shopping precinct|retail park|shopping park|village shops|village shopping|independent shopping|shopping street|shopping area|shopping quarter|shopping parade|arcade)\b/i;
 const SHOP_MAJOR_DESC=/\b(shopping centre|shopping center|retail park|designer outlet|outlet village|indoor market|market hall)\b/i;
-function results(intent,q,limit,maxRadius=state.radius){let picked=[...state.items,...(['pub','heritage','family','see','shop'].includes(intent)?state.externalItems:[])].filter(x=>categoryMatches(x,intent)&&!knownClosedPub(x));
+function results(intent,q,limit,maxRadius=state.radius){let picked=[...state.items,...(['pub','heritage','family','see','shop','coffee'].includes(intent)?state.externalItems:[])].filter(x=>categoryMatches(x,intent)&&!knownClosedPub(x));
   // Broad shopping searches mean markets, town-centre shopping and retail centres.
   // Don't present random single shops as though they represent a town's shopping.
   // Explicit requests for a gift or an individual shop can still include them.
@@ -1090,7 +1090,11 @@ async function ask(query,rerun=false){const q=String(query||'').trim().slice(0,3
       state.externalStatus='live';
     }catch(e){state.externalStatus='unavailable';state.externalItems=[];}
   }
-  if(['family','see','shop'].includes(intent)&&(state.mode==='live'||state.mode==='preview')&&coordOK(state.lat,state.lng)){
+  // 29 Nov 2026 (v60): independent cafés from the ready-made OpenStreetMap list fill the
+  // gaps outside hub towns, exactly like family days out and places to see. Inside hub
+  // towns the Town Hub cafés stay the only source (insideHubTown), and a café the
+  // White Shire already lists is never shown twice (osmAlreadyListed).
+  if(['family','see','shop','coffee'].includes(intent)&&(state.mode==='live'||state.mode==='preview')&&coordOK(state.lat,state.lng)){
     try{
       const types=intent==='see'?['see','family']:[intent];
       const found=(await Promise.all(types.map(t=>supplementaryOsm(t,state.lat,state.lng,state.radius).catch(()=>[])))).flat();
