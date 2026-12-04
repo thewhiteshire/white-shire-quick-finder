@@ -13,16 +13,51 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Quick Finder">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Fahkwang:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+  <!-- 4 Dec 2026: same header as My Yorkshire and the Day Planner (the main website's look) -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-logo-panel">
+        <a class="brand" href="https://www.thewhiteshire.co.uk/" aria-label="Visit The White Shire homepage">
+          <img class="brand-logo" src="/assets/the-white-shire-official-logo.jpg" alt="The White Shire" width="1734" height="371">
+          <span class="brand-strapline">The White Rose County of Yorkshire</span>
+        </a>
+      </div>
+      <nav class="brand-nav" aria-label="The White Shire sections">
+        <details class="mobile-menu">
+          <summary aria-label="Open site menu"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span></summary>
+          <div class="mobile-menu-list">
+            <a class="current-page" href="/" aria-current="page">Quick Finder <span aria-hidden="true">✓</span></a>
+            <a href="https://www.thewhiteshire.co.uk/">Home</a>
+            <a href="https://www.thewhiteshire.co.uk/whats-on-in-yorkshire1">What's on</a>
+            <a href="https://www.thewhiteshire.co.uk/yorkshire-walks">Walks</a>
+            <a href="https://www.thewhiteshire.co.uk/yorkshirebusinesses">Businesses</a>
+            <a href="https://www.thewhiteshire.co.uk/yorkshire-town-hubs">Town hubs</a>
+            <a href="https://the-white-shire-day-planner.pages.dev/">Plan my day</a>
+            <a href="https://white-shire-scratch-map.pages.dev/">My Yorkshire</a>
+          </div>
+        </details>
+        <div class="brand-nav-inner">
+          <a href="https://www.thewhiteshire.co.uk/">Home</a>
+          <a href="https://www.thewhiteshire.co.uk/whats-on-in-yorkshire1">What's on</a>
+          <a href="https://www.thewhiteshire.co.uk/yorkshire-walks">Walks</a>
+          <a href="https://www.thewhiteshire.co.uk/yorkshire-town-hubs">Town hubs</a>
+          <a href="https://the-white-shire-day-planner.pages.dev/">Plan my day</a>
+          <a href="https://white-shire-scratch-map.pages.dev/">My Yorkshire</a>
+          <a class="nav-active" href="/" aria-current="page">Quick Finder</a>
+        </div>
+      </nav>
+    </div>
+  </header>
+  <div class="finder-bar">
+    <div class="top-actions"><button type="button" class="how-video-btn" id="howVideoBtn">▶ Watch how it works</button><button type="button" class="install-app" id="install-app" hidden aria-label="Add Quick Finder to your phone">Add to phone</button></div>
+  </div>
   <div class="app">
-    <header class="topbar">
-      <a class="brand" href="https://www.thewhiteshire.co.uk/" target="_blank" rel="noopener" aria-label="The White Shire website">
-        <img class="brand-logo" src="/assets/the-white-shire-official-logo.jpg" alt="The White Shire" width="260" height="56">
-      </a>
-      <div class="top-actions"><span class="top-pill"><span class="status-dot"></span> QUICK FINDER</span><a class="top-exit" href="https://www.thewhiteshire.co.uk/" target="_blank" rel="noopener">Visit The White Shire <span aria-hidden="true">↗</span></a><button type="button" class="install-app" id="install-app" hidden aria-label="Add Quick Finder to your phone">Add to phone</button></div>
-    </header>
 
     <main class="shell">
       <aside class="discovery-panel">
@@ -130,7 +165,15 @@
     <button type="button" id="dismiss-install" class="dismiss-install">Got it</button>
   </dialog>
 
+  <div class="video-pop" id="videoPop" hidden role="dialog" aria-modal="true" aria-labelledby="videoTitle">
+    <div class="video-box">
+      <button type="button" class="video-x" id="videoClose" aria-label="Close">✕</button>
+      <h3 id="videoTitle">How the Quick Finder works</h3>
+      <video id="videoPlayer" controls playsinline preload="none" poster="/assets/videos/how-it-works.jpg"></video>
+    </div>
+  </div>
   <script src="/app.js" defer></script>
+  <script src="/video.js" defer></script>
   <script src="/pwa.js" defer></script>
 </body>
 </html>

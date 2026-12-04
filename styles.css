@@ -19,15 +19,8 @@ a{color:inherit}
 [hidden]{display:none!important}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .app{max-width:1500px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
-.topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:13px clamp(16px,3vw,40px);border-bottom:3px solid var(--yellow);background:#0e192e}
-.brand{display:inline-flex;align-items:center;min-width:0;text-decoration:none}
-.brand-logo{display:block;width:clamp(190px,23vw,260px);height:auto;background:white;padding:6px 12px;border-radius:8px;object-fit:contain}
 .top-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-.top-pill{display:inline-flex;align-items:center;gap:7px;border:1px solid #d4ae2e;background:#182b49;color:var(--yellow);font-size:11px;font-weight:800;letter-spacing:.045em;padding:10px 12px;border-radius:8px;white-space:nowrap}
-.top-pill-light{color:#f4dc83;font-weight:600}
 .status-dot{width:7px;height:7px;background:var(--yellow);border-radius:50%}
-.top-exit{text-decoration:none;font-size:12px;font-weight:700;color:#e9edf6}
-.top-exit:hover{text-decoration:underline}
 .install-app{background:transparent;color:var(--yellow);border:1px solid var(--yellow);border-radius:8px;padding:10px 13px;font-weight:800;font-size:12px}
 .install-app:hover{background:#293653}
 .shell{display:grid;grid-template-columns:minmax(295px,.82fr) minmax(470px,1.18fr);align-items:start;gap:22px;padding:26px clamp(16px,3vw,40px) 12px;flex:1}
@@ -187,9 +180,7 @@ a{color:inherit}
 }
 /* Phone: the full experience is in normal document flow; no fixed heights, no empty area. */
 @media(max-width:700px){
- .topbar{padding:10px 14px;min-height:72px;gap:8px;justify-content:center;flex-wrap:wrap}
- .brand-logo{width:clamp(175px,53vw,210px);padding:5px 9px;border-radius:7px}
- .top-actions{gap:7px}.top-pill,.top-exit{display:none}
+ .top-actions{gap:7px}
  .install-app{font-size:11px;padding:8px 9px;white-space:nowrap}
  .shell{display:block;padding:0;width:100%;max-width:none}
  .discovery-panel{display:none}
@@ -309,3 +300,45 @@ a{color:inherit}
 .start-map-pop strong{display:block;margin-bottom:6px}
 .start-map-pop button{background:#111b34;color:#f3ca32;border:1px solid #f3ca32;border-radius:999px;padding:6px 12px;font-weight:700;cursor:pointer}
 @media (min-width:900px){.start-map-canvas{height:320px}}
+
+/* ---- 4 Dec 2026: White Shire site header, the same as My Yorkshire and the Day Planner ---- */
+.site-header{background:#fff;font-family:Fahkwang,Arial,sans-serif;line-height:1.5}
+.header-inner{display:flex;align-items:stretch;min-height:105px}
+.header-logo-panel{background:#fff;flex:1 1 50%;display:flex;align-items:center;justify-content:center;padding:10px 18px}
+.site-header .brand{display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none}
+.site-header .brand-logo{width:325px;max-width:100%;height:auto;display:block}
+.brand-strapline{color:#111931;font-size:11px;font-weight:600;letter-spacing:.02em}
+.brand-nav{background:#111931;flex:1 1 50%;display:flex;align-items:center;justify-content:center;padding:10px 18px}
+.brand-nav-inner{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center;justify-content:center}
+.brand-nav-inner a{color:#efc82f;font-size:12.6px;font-weight:500;text-decoration:none;padding:14px 3px}
+.brand-nav-inner a:first-child{color:#fff}
+.brand-nav-inner a:hover{text-decoration:underline}
+.brand-nav-inner a.nav-active{background:#efc82f;color:#fff;border-radius:4px;padding:9px 12px;font-weight:600}
+.mobile-menu{display:none}
+.finder-bar{background:#111931;border-bottom:3px solid var(--yellow);padding:9px clamp(16px,3vw,40px)}
+.finder-bar .top-actions{max-width:1500px;margin:0 auto;justify-content:center;gap:10px}
+.how-video-btn{border:1px solid var(--yellow);background:var(--yellow);color:#111b34;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap}
+.how-video-btn:hover{background:var(--yellow-bright)}
+@media(max-width:760px){
+ .header-inner{position:relative;flex-direction:row;align-items:center;min-height:92px;background:#fff}
+ .header-logo-panel{flex:1 1 auto;padding:10px 64px}
+ .site-header .brand-logo{width:100%;max-width:280px}
+ .brand-nav{position:absolute;right:0;top:0;bottom:0;background:transparent;padding:0;width:auto}
+ .brand-nav-inner{display:none}
+ .mobile-menu{display:block;width:auto;height:100%}
+ .mobile-menu summary{list-style:none;cursor:pointer;height:92px;display:flex;align-items:center;padding:0 18px}
+ .mobile-menu summary::-webkit-details-marker{display:none}
+ .burger{display:grid;gap:7px}
+ .burger i{display:block;width:34px;height:3.5px;border-radius:3px;background:#111931}
+ .mobile-menu-list{display:flex;flex-direction:column}
+ .mobile-menu[open] .mobile-menu-list{position:fixed;left:0;right:0;top:92px;z-index:4000;background:#111931;padding:8px 20px 18px;box-shadow:0 20px 40px rgba(0,0,0,.4);border-bottom:3px solid #efc82f}
+ .mobile-menu-list a{color:#fff;text-decoration:none;padding:10px 4px;border-top:1px solid rgba(255,255,255,.12);text-align:center;text-transform:uppercase;letter-spacing:.1em;font-weight:700;font-family:Archivo,Arial,sans-serif}
+ .mobile-menu-list a.current-page{color:#efc82f}
+ .finder-bar{padding:8px 12px}
+}
+/* How it works video, in a popup (only loads when tapped) */
+.video-pop{position:fixed;inset:0;z-index:5000;background:#02091cd9;display:flex;align-items:center;justify-content:center;padding:14px}
+.video-box{position:relative;background:#111931;border:2px solid var(--yellow);border-radius:16px;padding:16px 16px 18px;width:min(420px,94vw)}
+.video-box h3{margin:4px 36px 12px;text-align:center;color:#fff;font-size:17px}
+.video-box video{display:block;width:100%;max-height:74vh;aspect-ratio:9/16;object-fit:contain;background:#000;border-radius:10px}
+.video-x{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;border:1px solid var(--yellow);background:transparent;color:#fff;font-size:15px}
