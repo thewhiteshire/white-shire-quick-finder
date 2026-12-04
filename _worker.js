@@ -120,6 +120,8 @@ function normalize(row,type){
     if(!categories[d.category])return null;
     n.t=categories[d.category];if(d.category==='Entertainment')n.ent=true;n.n=asText(d.name,150);n.w=asText(d.townName,90);n.p=asText(d.postcode,20);n.r=asText(d.address,240);
     n.d=asText(d.description||d.visitorInformationText||d.fullDescriptionText,300);n.s=d.category;n.web=safeHttps(d.website);
+    // v65 (4 Dec 2026): opening times come from the same Wix field the Town Hubs and Day Planner use.
+    if(d.openingHours)n.h=asText(d.openingHours,240);
     n.u=pathLink(d['link-town-directory-townId'],'town-directory');
     if(!n.u && /^[a-z0-9%-]+$/i.test(d.listingSlug||''))n.u=SITE+'/town-directory/'+d.listingSlug;
     if(n.t==='walk'){
