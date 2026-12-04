@@ -309,11 +309,14 @@ async function liveCatalog(env,ctx,host){
   // Cloudflare Workers have a limit on simultaneously open outbound sockets.
   // Run at most four Wix feed paginations at once rather than opening eight
   // live calls simultaneously and risking the entire catalogue failing.
+  // town-directory passed 1,200 rows (the old 12-page limit) on 4 Dec 2026, which
+  // dropped every Town Hub listing from the Finder. Other collections now read up
+  // to 30 pages (3,000 rows).
   // WhatsOnMaster grew past 2,000 rows (the old read limit), which made the whole
   // events feed fail and the Finder report 'partial'. Read only active events that
   // have not finished and start within the next month - the only ones the Finder
   // can show (11 Nov 2026).
-  const tasks=[...collections.map(([id,type])=>async()=>({type,items:await wixQuery(env,id,type==='events'?25:12,type==='events'?eventWindowFilter():null)})),
+  const tasks=[...collections.map(([id,type])=>async()=>({type,items:await wixQuery(env,id,type==='events'?25:30,type==='events'?eventWindowFilter():null)})),
     async()=>({type:'blogWalks',items:await wixBlogWalks(env)})];
   const results=await settleLimited(tasks,4);
   // Blog read permission can differ from Wix CMS permission. Keep coffee, pubs and events usable.

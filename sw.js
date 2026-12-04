@@ -1,5 +1,5 @@
 /* White Shire Quick Finder PWA: app shell only. Live recommendations never cached as fresh. */
-const VERSION='white-shire-quickfinder-shell-sync-20261129-v61-start-map';
+const VERSION='white-shire-quickfinder-shell-sync-20261204-v62-town-limit';
 const SHELL=['/','/index.html','/styles.css','/app.js','/pwa.js','/manifest.webmanifest',
  '/assets/icon.svg','/assets/icon-192.png','/assets/icon-512.png',
  '/assets/apple-touch-icon.png','/assets/the-white-shire-official-logo.jpg',
