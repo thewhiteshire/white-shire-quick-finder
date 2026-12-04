@@ -29,10 +29,16 @@ const dateVal = x => typeof x==='object' && x ? x.$date : x;
 const londonDay = date => {const p=new Intl.DateTimeFormat('en-GB',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Europe/London'}).formatToParts(date);const get=k=>p.find(x=>x.type===k)?.value||'';return `${get('year')}-${get('month')}-${get('day')}`;};
 const json = (v,status=200) => new Response(JSON.stringify(v),{status,headers:{'Content-Type':'application/json; charset=utf-8','X-Content-Type-Options':'nosniff','Cache-Control':'no-store'}});
 
+// 4 Dec 2026: read 1,000 rows per Wix call (Wix's maximum) instead of 100. A full catalogue
+// refresh needed about 48 Wix calls, close to Cloudflare's 50-per-request limit, so a single
+// retry could make later collections fail and the Finder (and Town Hub links) work only
+// some of the time. Now about 16 calls. maxPages still means hundreds of rows (30 = 3,000 rows).
+const WIX_PAGE=1000;
 async function wixQuery(env,collection,maxPages=15,filter=null){
   let all=[];
-  for(let p=0;p<maxPages;p++){
-    const payload={dataCollectionId:collection,query:{...(filter?{filter}:{}),paging:{limit:100,offset:p*100}},returnTotalCount:true};
+  const maxRows=maxPages*100;
+  for(let p=0;p*WIX_PAGE<maxRows;p++){
+    const payload={dataCollectionId:collection,query:{...(filter?{filter}:{}),paging:{limit:WIX_PAGE,offset:p*WIX_PAGE}},returnTotalCount:true};
     const request=()=>fetch(WIX_URL,{method:'POST',headers:{'Authorization':env.WIX_API_KEY,'wix-site-id':env.WIX_SITE_ID||DEFAULT_SITE_ID,'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(15000)});
     let r=await request();
     // One retry for a temporary Wix response. A single failed page would otherwise drop the whole collection.
@@ -43,8 +49,8 @@ async function wixQuery(env,collection,maxPages=15,filter=null){
     all.push(...d.dataItems);
     const total=Number(d.pagingMetadata?.total);
     // A short page before the reported total is an incomplete read, not the end of the collection.
-    if(d.dataItems.length<100&&Number.isFinite(total)&&all.length<total)throw new Error(`${collection}: incomplete page`);
-    if(d.dataItems.length<100 || all.length>=(Number.isFinite(total)?total:Infinity))return all;
+    if(d.dataItems.length<WIX_PAGE&&Number.isFinite(total)&&all.length<total)throw new Error(`${collection}: incomplete page`);
+    if(d.dataItems.length<WIX_PAGE || all.length>=(Number.isFinite(total)?total:Infinity))return all;
   }
   throw new Error(`${collection}: page limit exceeded`);
 }
