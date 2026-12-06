@@ -791,6 +791,24 @@ export default {async fetch(req,env,ctx){
       return json({message:'The voice service could not understand that recording. Please try again.'},502);
     }
   }
+  // v66: count "What's on now" card shows/taps/closes in Wix (QuickFinderPopupLog). No personal data.
+  if(p==='/api/popup-log'){
+    if(req.method!=='POST')return json({message:'POST required'},405);
+    const origin=req.headers.get('origin');
+    if(origin&&origin!==new URL(req.url).origin)return json({message:'Request origin not allowed'},403);
+    if(Number(req.headers.get('content-length')||0)>2000)return json({message:'Too large'},413);
+    try{
+      const b=await req.json();
+      const kind=['show','tap','close'].includes(b?.kind)?b.kind:'';
+      if(!kind||!env.WIX_API_KEY)return json({ok:false},400);
+      const link=typeof b.link==='string'&&b.link.startsWith(SITE+'/')?b.link.slice(0,300):'';
+      const item={kind,title:asText(b.title,150),eventLink:link,area:asText(b.area,80)};
+      const write=fetch('https://www.wixapis.com/wix-data/v2/items',{method:'POST',headers:{'Authorization':env.WIX_API_KEY,'wix-site-id':env.WIX_SITE_ID||DEFAULT_SITE_ID,'Content-Type':'application/json'},body:JSON.stringify({dataCollectionId:'QuickFinderPopupLog',dataItem:{data:item}}),signal:AbortSignal.timeout(8000)})
+        .then(r=>{if(!r.ok)console.warn('Popup log write failed',r.status);}).catch(e=>console.warn('Popup log write failed',String(e?.message||e).slice(0,80)));
+      ctx.waitUntil(write);
+      return json({ok:true});
+    }catch{return json({ok:false},400);}
+  }
   if(p==='/api/curated-postcodes'){
     if(req.method!=='GET')return json({message:'Method not allowed'},405);
     return curatedPostcodes(ctx);

@@ -1656,8 +1656,50 @@ async function initialiseLinkedSearch(){
  if(Object.hasOwn(categories,find)&&coordOK(state.lat,state.lng))await ask(categories[find],true);
 }
 
+// v66 (6 Dec 2026, owner approved): "What's on now" card. One small, easy-to-close
+// card showing a single event on TODAY near the chosen search area, from the same
+// live What's On feed the Finder already uses. Shown at most once per visit; if
+// nothing qualifies, nothing is shown. Shows/taps/closes are counted (no personal data).
+const NOW_KEY='ws-qf-whats-on-now-v1';
+let nowShown=false;
+function nowSeen(){try{return sessionStorage.getItem(NOW_KEY)==='1';}catch{return nowShown;}}
+function nowMark(){nowShown=true;try{sessionStorage.setItem(NOW_KEY,'1');}catch{}}
+function nowLog(kind,x){try{const body=JSON.stringify({kind,title:String(x?.n||'').slice(0,150),link:String(x?.u||'').slice(0,300),area:String(state.locationSource==='gps'?'GPS':state.locName||'').slice(0,80)});
+ if(navigator.sendBeacon){navigator.sendBeacon('/api/popup-log',new Blob([body],{type:'application/json'}));return;}
+ fetch('/api/popup-log',{method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:true}).catch(()=>{});}catch{}}
+function nowPick(){
+ if(state.mode!=='live'||!coordOK(state.lat,state.lng))return null;
+ const day=londonToday();
+ const list=state.items.filter(x=>x.t==='event'&&x.sd&&x.ed&&x.sd<=day&&x.ed>=day&&x.n&&safeLink(x.u)&&coordOK(x.a,x.o))
+  .map(x=>({...x,dist:hav(state.lat,state.lng,x.a,x.o)}))
+  .filter(x=>x.dist<=Math.min(state.radius||5,10));
+ if(!list.length)return null;
+ // A one-day event happening today beats a long run; then the nearest.
+ list.sort((a,b)=>((a.sd===day&&a.ed===day)?0:1)-((b.sd===day&&b.ed===day)?0:1)||a.dist-b.dist);
+ return list[0];
+}
+function whatsOnNow(){
+ if(nowSeen()||document.getElementById('ws-now-card'))return;
+ const x=nowPick();if(!x)return;
+ nowMark();
+ const day=londonToday();
+ const card=el('aside','now-card');card.id='ws-now-card';card.setAttribute('role','complementary');card.setAttribute('aria-label',"What's on now near you");
+ const close=el('button','now-close','×');close.type='button';close.setAttribute('aria-label','Close');
+ close.addEventListener('click',()=>{card.remove();nowLog('close',x);});
+ card.append(close,el('div','now-label',"What’s on now"),el('div','now-title',x.n));
+ const when=x.ed===day?'Today':'On today · until '+dateFmt(x.ed);
+ const where=[x.w&&x.w.length<60?x.w:'',x.approxTown?'':'~'+x.dist.toFixed(1)+' miles'].filter(Boolean).join(' · ');
+ card.append(el('div','now-meta',when+(where?' · '+where:'')));
+ const go=el('a','now-go','See details ↗');go.href=safeLink(x.u);go.target='_blank';go.rel='noopener';
+ go.addEventListener('click',()=>nowLog('tap',x));
+ card.append(go);
+ document.body.append(card);
+ nowLog('show',x);
+}
+{const origSave=saveLocation;saveLocation=function(loc,source,quiet){const ok=origSave(loc,source,quiet);if(ok)setTimeout(whatsOnNow,1200);return ok;};}
+
 // Start blank every time: don't bring back the last town or auto-locate. Visitors choose a town or tap "Use my current location".
 try{localStorage.removeItem(LOCATION_KEY);}catch{}
 addShareAppButton();
-load().then(initialiseLinkedSearch).catch(err=>console.warn('Linked search unavailable',err));
+load().then(initialiseLinkedSearch).then(()=>setTimeout(whatsOnNow,1200)).catch(err=>console.warn('Linked search unavailable',err));
 })();
