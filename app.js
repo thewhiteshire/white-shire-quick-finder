@@ -976,22 +976,35 @@ const LOCATION_KEY='white-shire-qf-location-v2';
 const MAX_CACHED_GPS_AGE=24*60*60*1000;
 function updateLocationLabel(){
  const valid=coordOK(state.lat,state.lng);
- const selected=state.locationSource==='gps'?'your current location':state.locName;
+ const selected=state.locationSource==='gps'?'your location'+(state.locNear?' near '+state.locNear:''):state.locName;
  $('location-current').textContent=valid?'Searching around '+selected+' · '+state.radius+' miles':'No search area selected yet';
  $('place-label').textContent=valid?'CHANGE TOWN OR POSTCODE':'ENTER A TOWN OR POSTCODE';
  $('location-note').textContent=valid
-   ?'✓ Area saved · change it here whenever you like'
+   ?(state.locationSource==='gps'?'✓ Found you'+(state.locNear?' near '+state.locNear:'')+' · change it here whenever you like':'✓ Area saved · change it here whenever you like')
    :'Type a place above, or use your phone’s location';
  const button=$('use-location');
  if(!button.disabled)button.innerHTML='<span aria-hidden="true">⌖</span> '+(state.locationSource==='gps'?'Refresh my location':'Use my current location');
  place.placeholder=valid?'Type another town or postcode':'e.g. Ackworth or WF7 7JL';
+}
+function nearestTownName(lat,lng){
+ let best='',bestD=Infinity;
+ for(const [name,p] of Object.entries(state.towns||{})){
+  if(!coordOK(p?.[0],p?.[1])||name.length<3)continue;
+  const d=hav(lat,lng,p[0],p[1]);
+  if(d<bestD){bestD=d;best=name;}
+ }
+ return bestD<=10?best:'';
 }
 function saveLocation(loc,source='manual',quiet=false){
  if(!coordOK(loc.lat,loc.lng))return false;
  state.lat=loc.lat;state.lng=loc.lng;state.locName=loc.name||'your location';
  state.locationSource=source;state.locationSavedAt=Date.now();
  state.locationPrompted=false;
- place.value=source==='manual'?state.locName:''; // Keep the selected town/postcode prominent inside the white box; GPS isn't a postcode.
+ // v67: GPS now shows a readable label in the white box too ("My location (near Pontefract)"),
+ // so visitors can see it worked. The label matches state.locName, so it is never re-geocoded.
+ state.locNear=source==='gps'?nearestTownName(state.lat,state.lng):'';
+ if(source==='gps')state.locName=state.locNear?'My location (near '+state.locNear+')':'My location';
+ place.value=state.locName;
  updateLocationLabel();
  try{localStorage.setItem(LOCATION_KEY,JSON.stringify({lat:state.lat,lng:state.lng,name:state.locName,source,at:state.locationSavedAt}));}catch{}
  return true;
@@ -1057,6 +1070,15 @@ async function initStartMap(){
     }
     setTimeout(()=>startMapState.map&&startMapState.map.invalidateSize(),60);
   }catch(e){box.hidden=true;}
+}
+// v67: after "Use my current location", centre the start map on the visitor.
+function showStartMapAt(lat,lng){
+  const m=startMapState.map,L=startMapState.L;
+  if(!m||!L||!coordOK(lat,lng))return;
+  showStartMap(true);
+  startMapState.me=youAreHere(L,m,[lat,lng],startMapState.me);
+  setTimeout(()=>{m.invalidateSize();m.setView([lat,lng],13);},80);
+  const box=$('start-map');if(box&&box.scrollIntoView)box.scrollIntoView({behavior:'smooth',block:'center'});
 }
 function showStartMap(show){
   const box=$('start-map');if(!box)return;
@@ -1247,7 +1269,10 @@ async function useLocation(){
    // Only rerun a pending search or the current search if the user pressed GPS manually.
    if(state.pendingQuery){const query=state.pendingQuery;state.pendingQuery='';ask(query,true);}
    else if(state.lastQuery)ask(state.lastQuery,true);
-   else say('Location saved. You can now ask for coffee, walks, pubs or something else without setting it again.');
+   else{
+     say('Found you'+(state.locNear?' near '+state.locNear:'')+'. Now pick coffee, walks, pubs or something else.');
+     showStartMapAt(state.lat,state.lng);
+   }
  },err=>{
    btn.disabled=false;updateLocationLabel();
    const message=err?.code===1?'Location access was blocked. Allow it for this site in Chrome settings, or enter a town.':'Couldn’t get a GPS fix. Your last saved location is unchanged; you can also enter a town.';
@@ -1595,6 +1620,7 @@ $('new-chat').addEventListener('click',()=>{
 // key and the full-width button. An unsuccessful lookup retains the old area.
 async function applyTypedLocation(){
  const name=place.value.trim();
+ if(state.locationSource==='gps'&&name&&name===state.locName&&coordOK(state.lat,state.lng)){updateLocationLabel();showStartMapAt(state.lat,state.lng);return;}
  if(!name){
    $('location-note').textContent='Type a town or postcode in the white box first.';
    place.focus();
