@@ -1071,13 +1071,28 @@ async function initStartMap(){
     setTimeout(()=>startMapState.map&&startMapState.map.invalidateSize(),60);
   }catch(e){box.hidden=true;}
 }
-// v67: after "Use my current location", centre the start map on the visitor.
+// v67: the start map follows the SELECTED search area, never the phone by itself.
+// A chosen town (e.g. Richmond while you're in Ackworth) gets a white "Searching
+// around Richmond" pin; only when you tap "Use my current location" is the selected
+// area your own position, shown with the blue "You are here" dot. The dashed ring
+// is the chosen distance.
 function showStartMapAt(lat,lng){
   const m=startMapState.map,L=startMapState.L;
   if(!m||!L||!coordOK(lat,lng))return;
   showStartMap(true);
-  startMapState.me=youAreHere(L,m,[lat,lng],startMapState.me);
-  setTimeout(()=>{m.invalidateSize();m.setView([lat,lng],13);},80);
+  if(startMapState.sel)startMapState.sel.forEach(x=>m.removeLayer(x));
+  const r=Number(state.radius)||5;
+  const ring=L.circle([lat,lng],{radius:r*1609.344,color:'#f3ca32',weight:1.5,dashArray:'5 6',fillOpacity:0.04,interactive:false}).addTo(m);
+  let pin;
+  if(state.locationSource==='gps'){
+    pin=L.marker([lat,lng],{icon:youAreHereIcon(L),keyboard:false,zIndexOffset:2000,title:'You are here',alt:'You are here'}).addTo(m);
+    pin.bindTooltip('You are here',{permanent:true,direction:'top',offset:[0,-12]});
+  }else{
+    pin=L.circleMarker([lat,lng],{radius:7,color:'#111b34',weight:3,fillColor:'#ffffff',fillOpacity:1}).addTo(m);
+    pin.bindTooltip('Searching around '+(state.locName||'here'),{permanent:true,direction:'top'});
+  }
+  startMapState.sel=[ring,pin];
+  setTimeout(()=>{m.invalidateSize();m.fitBounds(ring.getBounds(),{padding:[12,12],maxZoom:14});},80);
   const box=$('start-map');if(box&&box.scrollIntoView)box.scrollIntoView({behavior:'smooth',block:'center'});
 }
 function showStartMap(show){
@@ -1653,7 +1668,7 @@ async function applyTypedLocation(){
    const query=state.pendingQuery||state.lastQuery;
    state.pendingQuery='';
    if(query)await ask(query,true);
-   else say('Searching around '+loc.name+'. Choose a category to see what’s nearby.');
+   else{say('Searching around '+loc.name+'. Choose a category to see what’s nearby.');showStartMapAt(state.lat,state.lng);}
  }catch(e){
    $('location-note').textContent='Could not change the search area. Try again.';
  }finally{
