@@ -1,5 +1,5 @@
 {
-  "checked": "2026-10-30",
+  "checked": "2026-12-17",
   "items": [
     {
       "id": "local-boot-shoe-ackworth",
@@ -46,11 +46,11 @@
       "a": null,
       "o": null,
       "u": "",
-      "web": "https://camra.org.uk/pubs/angel-inn-ackworth-134961",
-      "webLabel": "CAMRA details ↗",
-      "d": "Village pub on Wakefield Road, with food listed in CAMRA’s venue guide. Check directly before visiting.",
+      "web": "https://www.angelackworth.co.uk/",
+      "webLabel": "Pub website ↗",
+      "d": "Village pub on Wakefield Road with food and Christmas events. Check the pub website before visiting.",
       "sourceKind": "external",
-      "sourceNote": "CAMRA venue listing"
+      "sourceNote": "Official pub website"
     },
     {
       "id": "local-brown-cow-ackworth",

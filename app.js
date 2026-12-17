@@ -213,10 +213,15 @@ function familyExperienceScore(x){
 // Keep White Shire listings first, and exclude matching external businesses.
 const listingKey=x=>String(x.n||'').toLowerCase().replace(/^the\s+/,'').replace(/[^a-z0-9]/g,'');
 // Boot & Shoe, Ackworth: reported closed 31 October 2026, but checked open
-// 17 December 2026 (own Facebook post 10 December 2026: open from 12pm, quiz
-// night; official website lists current opening/food times, WF7 7DF).
-// No pubs are excluded here at present; keep the hook for future closures.
-const knownClosedPub=x=>false;
+// 17 December 2026 (own Facebook 12 December live music; official website
+// festive menu, WF7 7DF) - exclusion removed.
+// Rustic Arms, Ackworth WF7 7EZ: closed 1 September 2026, long term
+// (CAMRA, checked 17 December 2026). Exclude stale FSA/static entries.
+const knownClosedPub=x=>{
+  if(x?.t!=='pub')return false;
+  const key=String(x.n||'').toLowerCase().replace(/\b(?:the|and)\b/g,'').replace(/[^a-z0-9]/g,'');
+  return normalPC(x.p)==='WF77EZ' && key.includes('rusticarms');
+};
 const similarExisting=(candidate,existing)=>{
   if(candidate.t!=='pub'||existing.t!=='pub')return false;
   const a=listingKey(candidate),b=listingKey(existing);
