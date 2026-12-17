@@ -212,15 +212,11 @@ function familyExperienceScore(x){
 // On-demand source: one FSA call when searching for pubs. Nothing imported into Wix.
 // Keep White Shire listings first, and exclude matching external businesses.
 const listingKey=x=>String(x.n||'').toLowerCase().replace(/^the\s+/,'').replace(/[^a-z0-9]/g,'');
-// The Boot And Shoe / The Bakehouse was reported closed by a local editor
-// on 31 October 2026. Exclude both the stale hygiene entry and the same-premises
-// saved Boot & Shoe pub record until reopening is independently checked.
-const knownClosedPub=x=>{
-  if(x?.t!=='pub')return false;
-  if(x.id==='fsa-313469'||x.id==='local-boot-shoe-ackworth')return true;
-  const key=String(x.n||'').toLowerCase().replace(/\b(?:the|and)\b/g,'').replace(/[^a-z0-9]/g,'');
-  return normalPC(x.p)==='WF77DF' && key.includes('bootshoe');
-};
+// Boot & Shoe, Ackworth: reported closed 31 October 2026, but checked open
+// 17 December 2026 (own Facebook post 10 December 2026: open from 12pm, quiz
+// night; official website lists current opening/food times, WF7 7DF).
+// No pubs are excluded here at present; keep the hook for future closures.
+const knownClosedPub=x=>false;
 const similarExisting=(candidate,existing)=>{
   if(candidate.t!=='pub'||existing.t!=='pub')return false;
   const a=listingKey(candidate),b=listingKey(existing);
