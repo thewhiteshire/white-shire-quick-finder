@@ -177,11 +177,20 @@ function normalize(row,type){
     if(d.publishApproved!==true||d.reviewStatus!=='APPROVED'||d.futureDated===true||
        !/^20\d{2}-\d{2}-\d{2}$/.test(String(d.sourceDate||''))||
        d.sourceDate>londonDay(new Date()))return null;
-    if(!['walk','family','shop','see','pub','coffee'].includes(d.category))return null;
-    n.n=asText(d.name,150);n.t=d.category;n.w=asText(d.town,100);
+    // v71 (18 Dec 2026): curated stays/entertainment for non-hub pockets.
+    // Accept plain and hub-style category labels; entertainment matches hub
+    // behaviour (type 'see' + ent flag) so the Entertainment search finds it.
+    const curatedCats={'walk':'walk','family':'family','shop':'shop','see':'see','pub':'pub','coffee':'coffee',
+      'stay':'stay','places to stay':'stay','place to stay':'stay','hotel':'stay','hotels':'stay',
+      'b&b':'stay','bed and breakfast':'stay','guest house':'stay','guesthouse':'stay','accommodation':'stay',
+      'entertainment':'see'};
+    const rawCat=asText(d.category,60).toLowerCase().trim();
+    if(!curatedCats[rawCat])return null;
+    n.n=asText(d.name,150);n.t=curatedCats[rawCat];n.w=asText(d.town,100);
+    if(rawCat==='entertainment')n.ent=true;
     n.p=asText(d.postcode,16).toUpperCase().replace(/\s+/g,'');
     if(n.p&&!/^[A-Z]{1,2}[0-9][A-Z0-9]?[0-9][A-Z]{2}$/.test(n.p))n.p='';
-    n.s=asText(d.sourceName,120)||'Yorkshire visitor guide';
+    n.s=n.t==='stay'?'Places to Stay':(rawCat==='entertainment'?'Entertainment':(asText(d.sourceName,120)||'Yorkshire visitor guide'));
     n.d=asText(d.summary,300);n.u=safeHttps(d.whiteShireUrl)||safeHttps(d.sourceUrl);
     // 28 Nov 2026: Wix full address for map pop-ups only. Kept out of n.r on purpose,
     // because n.r feeds the browser's address pin lookup and pins must not move.
@@ -317,7 +326,7 @@ function eventWindowFilter(){
 }
 async function liveCatalog(env,ctx,host){
   if(!env.WIX_API_KEY)return json({mode:'preview',message:'Live Wix connection unavailable. Saved listings may be displayed; current event information is not provided.'});
-  const cache=caches.default,key=new Request('https://quick-finder-cache.thewhiteshire.co.uk/catalog/v10/'+encodeURIComponent(host));
+  const cache=caches.default,key=new Request('https://quick-finder-cache.thewhiteshire.co.uk/catalog/v11/'+encodeURIComponent(host));
   let hit=await cache.match(key);if(hit)return hit;
   // For accuracy, never use an old CMS snapshot disguised as live if a feed fails.
   // Cloudflare Workers have a limit on simultaneously open outbound sockets.
