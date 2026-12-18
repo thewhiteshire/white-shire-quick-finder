@@ -129,7 +129,7 @@ function locationFromMessage(s){
  const candidate=m[1].trim().replace(/\s+(?:today|tomorrow|this weekend|next weekend)$/i,'').trim();
  return /^(?:me|my|here|us|nearby|the area|the town|home|this weekend)$/i.test(candidate)?'':candidate;
 }
-function detectIntent(s){const q=s.toLowerCase();if(/\b(coffee|coffees|café|cafés|cafe|cafes|caff|tea ?rooms?|tea ?shops?|cuppa|cuppas|cup of tea|brew|cakes?|scones?|afternoon tea|breakfast|brunch|americano|latte|espresso|flat white|roaster)\b/i.test(q))return 'coffee';if(/\b(pub|pubs|pint|pints|ale|beer|bar lunch)\b/i.test(q))return 'pub';if(/\b(walk|walks|walking|trail|trails|hike|hiking|stroll|circular|footpath|woodland)\b/i.test(q))return 'walk';if(/\b(entertainment|live music|live bands?|gigs?|comedy|comedians?|stand.?up|tribute acts?|tributes?|concerts?|djs?|open mic|karaoke|theatre|theater|panto|pantomime|music night)\b/i.test(q))return 'entertainment';if(/\b(what.s on|event|events|firework|bonfire|festival|gig|live music|this weekend|tonight)\b/i.test(q))return 'event';if(/\b(kids|children|grandchildren|grandkids|family|playground|family day|family fun)\b/i.test(q))return 'family';if(/\b(shop|shops|shopping|market|markets|gift|gifts|giftshop|giftshops|present|presents|souvenir|souvenirs|high street|town centre)\b/i.test(q))return 'shop';const placeName=phraseTown(q)?.name?.toLowerCase();const heritageText=placeName?q.split(placeName).join(' '):q;if(/\b(heritage|historic(?:al)?(?:\s+(?:sites?|places?|buildings?|landmarks?))?|history|museums?|church(?:es)?|chapels?|cathedrals?|town halls?|castles?|battlefields?|scheduled monuments?|monuments?|historic parks?|historic gardens?|listed buildings?|abbeys?|prior(?:y|ies)|folklore)\b/i.test(heritageText))return 'heritage';if(/\b(places to visit|things to do|attraction|attractions|sightseeing|explore|visit)\b/i.test(q))return 'see';if(/\b(outdoor seating|dog friendly|outdoors|nearby|close|something else|another one|more options|more|closer|further|same area)\b/i.test(q)||(/\b(in|near|around|at)\b/i.test(q)&&Boolean(phraseTown(q))))return state.intent||'';return ''; }
+function detectIntent(s){const q=s.toLowerCase();if(/\b(hotels?|places? to stay|somewhere to stay|stay overnight|overnight stay|accommodation|bed and breakfast|b\s*&\s*b|guest houses?|guesthouses?|lodgings?)\b/i.test(q))return 'stay';if(/\b(coffee|coffees|café|cafés|cafe|cafes|caff|tea ?rooms?|tea ?shops?|cuppa|cuppas|cup of tea|brew|cakes?|scones?|afternoon tea|breakfast|brunch|americano|latte|espresso|flat white|roaster)\b/i.test(q))return 'coffee';if(/\b(pub|pubs|pint|pints|ale|beer|bar lunch)\b/i.test(q))return 'pub';if(/\b(walk|walks|walking|trail|trails|hike|hiking|stroll|circular|footpath|woodland)\b/i.test(q))return 'walk';if(/\b(entertainment|live music|live bands?|gigs?|comedy|comedians?|stand.?up|tribute acts?|tributes?|concerts?|djs?|open mic|karaoke|theatre|theater|panto|pantomime|music night)\b/i.test(q))return 'entertainment';if(/\b(what.s on|event|events|firework|bonfire|festival|gig|live music|this weekend|tonight)\b/i.test(q))return 'event';if(/\b(kids|children|grandchildren|grandkids|family|playground|family day|family fun)\b/i.test(q))return 'family';if(/\b(shop|shops|shopping|market|markets|gift|gifts|giftshop|giftshops|present|presents|souvenir|souvenirs|high street|town centre)\b/i.test(q))return 'shop';const placeName=phraseTown(q)?.name?.toLowerCase();const heritageText=placeName?q.split(placeName).join(' '):q;if(/\b(heritage|historic(?:al)?(?:\s+(?:sites?|places?|buildings?|landmarks?))?|history|museums?|church(?:es)?|chapels?|cathedrals?|town halls?|castles?|battlefields?|scheduled monuments?|monuments?|historic parks?|historic gardens?|listed buildings?|abbeys?|prior(?:y|ies)|folklore)\b/i.test(heritageText))return 'heritage';if(/\b(places to visit|things to do|attraction|attractions|sightseeing|explore|visit)\b/i.test(q))return 'see';if(/\b(outdoor seating|dog friendly|outdoors|nearby|close|something else|another one|more options|more|closer|further|same area)\b/i.test(q)||(/\b(in|near|around|at)\b/i.test(q)&&Boolean(phraseTown(q))))return state.intent||'';return ''; }
 function eventWindow(q){const now=londonToday();let a=now,b=now;if(/weekend/i.test(q)){const date=new Date(now+'T12:00:00Z'),day=date.getUTCDay();
   // A Sunday 'this weekend' search is for the Sunday that is still happening,
   // NOT next Saturday. 'Next weekend' always means the following weekend.
@@ -424,7 +424,7 @@ function whiteShireLinkLabel(item,url){
 }
 function renderCards(items,mapGroup){const container=el('div','result-list');const placed=[];for(const x of items){const card=el('article','result-card');const top=el('div','result-top');top.append(el('div','result-name',x.n));if(x.dist!=null&&!x.approxTown)top.append(el('span','result-distance',(x.dist<0.1?'Nearby':'~'+x.dist.toFixed(1)+' miles')+(x.approxPostcode?' · postcode area':'')));else if(x.approxTown||x.dist==null)top.append(el('span','result-distance','Town area · distance unverified'));card.append(top);
  const isFsa=x.t==='pub'&&x.sourceName==='Food Standards Agency';
- card.append(el('span','result-type',isFsa?'Pub':(x.s||({'coffee':'Café & coffee','pub':'Pub','walk':'Walking & outdoors','event':'What’s on','shop':'Shopping','family':'Family','see':'Places of interest'}[x.t]||'Explore'))));
+ card.append(el('span','result-type',isFsa?'Pub':(x.s||({'coffee':'Café & coffee','pub':'Pub','walk':'Walking & outdoors','event':'What’s on','shop':'Shopping','family':'Family','see':'Places of interest','stay':'Place to stay'}[x.t]||'Explore'))));
  if(x.d&&!isFsa)card.append(el('p','result-desc',x.d));if(x.h)card.append(el('p','result-desc','Opening times: '+x.h));const meta=el('div','result-meta');if(x.w)meta.append(el('span','',x.w));if(x.p)meta.append(el('span','',x.p));if(x.t==='event'&&x.sd)meta.append(el('span','',dateFmt(x.sd)+(x.ed!==x.sd?' – '+dateFmt(x.ed):'')));
  if(x.t==='coffee'&&x.outdoor===true)meta.append(el('span','','Outdoor seating listed'));if(x.t==='coffee'&&x.dogs===true)meta.append(el('span','','Dogs listed as welcome'));
  if(meta.childNodes.length)card.append(meta);
@@ -704,7 +704,7 @@ function spreadPins(g){
 // only the category and distance - never the visitor's own location.
 // ---------------------------------------------------------------------------
 const APP_URL='https://the-white-shire-quick-finder.pages.dev/';
-const SHARE_NAMES={entertainment:'Entertainment',pub:'Pubs',coffee:'Cafés & coffee',walk:'Walks',shop:'Shopping',family:'Family days out',see:'Places to visit',heritage:'Historic places',event:'What’s on'};
+const SHARE_NAMES={entertainment:'Entertainment',pub:'Pubs',coffee:'Cafés & coffee',walk:'Walks',shop:'Shopping',family:'Family days out',see:'Places to visit',heritage:'Historic places',event:'What’s on',stay:'Places to stay'};
 function resultsLink(){
  const params=new URLSearchParams();
  if(state.locationSource==='manual'&&state.locName&&state.locName!=='your location')params.set('town',state.locName);
@@ -1040,7 +1040,7 @@ const promptForLocation=()=>{
  // No automatic focus: that was opening the Android keyboard and moving the page.
 };
 const emptyMessage="We haven't got anything to recommend here just yet, but we're expanding our Yorkshire listings all the time. Check back soon, or try searching a nearby town.";
-const labels={entertainment:'live entertainment ideas',coffee:'cafés and coffee spots',pub:'pubs',heritage:'historic places',walk:'walks and outdoor trails',event:'events',family:'family ideas',see:'places to explore',shop:'shopping ideas'};
+const labels={entertainment:'live entertainment ideas',coffee:'cafés and coffee spots',pub:'pubs',heritage:'historic places',walk:'walks and outdoor trails',event:'events',family:'family ideas',see:'places to explore',shop:'shopping ideas',stay:'places to stay'};
 
 // 29 Nov 2026 (v61): a map of Yorkshire on the start screen, with the Town Hubs.
 // Tapping a hub pin searches that town. It hides once a search runs, and comes
@@ -1125,7 +1125,7 @@ async function ask(query,rerun=false){showStartMap(false);const q=String(query||
     if(location.correctedFrom)$('location-note').textContent='Showing '+location.name+' (corrected from “'+location.correctedFrom+'”).';
   }
   const intent=detectIntent(q);
-  if(!intent){say('I can help you find cafés and coffee, shopping, pubs, walks, events, family activities or places to explore. What would you fancy?');return;}
+  if(!intent){say('I can help you find cafés and coffee, shopping, pubs, walks, events, family activities, places to stay or places to explore. What would you fancy?');return;}
   state.intent=intent;
   $$('.quick-questions [data-query]').forEach(b=>{const active=detectIntent(b.dataset.query)===intent;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));});
   if(state.mode==='loading'){say('I’m still loading the listings. Please try again in a moment.');return;}
@@ -1687,7 +1687,7 @@ async function initialiseLinkedSearch(){
  const params=new URLSearchParams(window.location.search);
  const target=String(params.get('town')||'').trim().slice(0,90);
  const find=String(params.get('find')||'').trim().toLowerCase();
- const categories={entertainment:'Find entertainment nearby',event:"What's on nearby?",heritage:'Find historic places nearby',pub:'Find a pub nearby',coffee:'Find a café or coffee nearby',walk:'Find a walk nearby',shop:'Find shopping nearby',family:'Things to do with the family nearby',see:'Find places to visit nearby'};
+ const categories={entertainment:'Find entertainment nearby',event:"What's on nearby?",heritage:'Find historic places nearby',pub:'Find a pub nearby',coffee:'Find a café or coffee nearby',walk:'Find a walk nearby',shop:'Find shopping nearby',family:'Things to do with the family nearby',see:'Find places to visit nearby',stay:'Find places to stay nearby'};
  const radius=Number(params.get('radius'));
  if([2,5,10,20].includes(radius))setRadius(radius);
  if(target){

@@ -121,7 +121,7 @@ function normalize(row,type){
     const categories={
       'Cafés & Coffee Shops':'coffee','Pubs':'pub','Walks & Outdoors':'walk',
       'Family Activities':'family','Places of Interest & Free Places to Visit':'see',
-      'Entertainment':'see','Shopping & Markets':'shop'
+      'Entertainment':'see','Shopping & Markets':'shop','Places to Stay':'stay'
     };
     if(!categories[d.category])return null;
     n.t=categories[d.category];if(d.category==='Entertainment')n.ent=true;n.n=asText(d.name,150);n.w=asText(d.townName,90);n.p=asText(d.postcode,20);n.r=asText(d.address,240);
@@ -317,7 +317,7 @@ function eventWindowFilter(){
 }
 async function liveCatalog(env,ctx,host){
   if(!env.WIX_API_KEY)return json({mode:'preview',message:'Live Wix connection unavailable. Saved listings may be displayed; current event information is not provided.'});
-  const cache=caches.default,key=new Request('https://quick-finder-cache.thewhiteshire.co.uk/catalog/v9/'+encodeURIComponent(host));
+  const cache=caches.default,key=new Request('https://quick-finder-cache.thewhiteshire.co.uk/catalog/v10/'+encodeURIComponent(host));
   let hit=await cache.match(key);if(hit)return hit;
   // For accuracy, never use an old CMS snapshot disguised as live if a feed fails.
   // Cloudflare Workers have a limit on simultaneously open outbound sockets.
