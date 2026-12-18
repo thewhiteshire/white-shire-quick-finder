@@ -1,0 +1,56 @@
+name: Deploy to Cloudflare Pages
+
+# Auto-deploy like My Yorkshire Map: merge to main = live (Production),
+# push any other branch = Preview. Deploys to the existing Direct Upload
+# Pages project, so the address and secrets stay the same.
+# Needs two GitHub secrets (Settings > Secrets and variables > Actions):
+#   CLOUDFLARE_API_TOKEN   - Cloudflare API token with Pages edit permission
+#   CLOUDFLARE_ACCOUNT_ID  - Cloudflare account ID
+
+on:
+  push:
+    branches:
+      - main
+      - "**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Check Cloudflare secrets are set
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Cloudflare secrets missing. Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in this repo under Settings > Secrets and variables > Actions, then re-run this workflow."
+            exit 1
+          fi
+          echo "Cloudflare secrets present."
+
+      - name: Stage site files (no .git or .github)
+        run: |
+          mkdir -p staging
+          rsync -a --exclude='.git' --exclude='.github' --exclude='staging' ./ staging/
+          echo "Files to deploy:"
+          find staging -type f | sort
+          # Cloudflare preview branch names cannot contain slashes
+          echo "DEPLOY_BRANCH=$(echo '${{ github.ref_name }}' | tr '/' '-')" >> "$GITHUB_ENV"
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy staging --project-name=the-white-shire-quick-finder --branch=${{ env.DEPLOY_BRANCH }}
