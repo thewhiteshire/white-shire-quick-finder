@@ -32,11 +32,17 @@ const json = (v,status=200) => new Response(JSON.stringify(v),{status,headers:{'
 // 4 Dec 2026: read 1,000 rows per Wix call (Wix's maximum) instead of 100. A full catalogue
 // refresh needed about 48 Wix calls, close to Cloudflare's 50-per-request limit, so a single
 // retry could make later collections fail and the Finder (and Town Hub links) work only
-// some of the time. Now about 16 calls. maxPages still means hundreds of rows (30 = 3,000 rows).
+// some of the time. Now about 16 calls.
+// v69 (18 Dec 2026): NO ROW CAP. The old 3,000-row cap (maxPages*100) made the whole
+// town-directory read fail once the hubs passed 3,029 rows, so every hub pub, walk,
+// attraction and hotel vanished from the Finder (third time a cap has done this).
+// Each collection is now read to its reported total. The only stop is 20,000 rows,
+// which is the whole Wix database limit, so it can never be reached by one collection.
 const WIX_PAGE=1000;
+const WIX_DATABASE_LIMIT=20000;
 async function wixQuery(env,collection,maxPages=15,filter=null){
   let all=[];
-  const maxRows=maxPages*100;
+  const maxRows=WIX_DATABASE_LIMIT; // maxPages kept in the signature for existing callers only
   for(let p=0;p*WIX_PAGE<maxRows;p++){
     const payload={dataCollectionId:collection,query:{...(filter?{filter}:{}),paging:{limit:WIX_PAGE,offset:p*WIX_PAGE}},returnTotalCount:true};
     const request=()=>fetch(WIX_URL,{method:'POST',headers:{'Authorization':env.WIX_API_KEY,'wix-site-id':env.WIX_SITE_ID||DEFAULT_SITE_ID,'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(15000)});
@@ -311,7 +317,7 @@ function eventWindowFilter(){
 }
 async function liveCatalog(env,ctx,host){
   if(!env.WIX_API_KEY)return json({mode:'preview',message:'Live Wix connection unavailable. Saved listings may be displayed; current event information is not provided.'});
-  const cache=caches.default,key=new Request('https://quick-finder-cache.thewhiteshire.co.uk/catalog/v8/'+encodeURIComponent(host));
+  const cache=caches.default,key=new Request('https://quick-finder-cache.thewhiteshire.co.uk/catalog/v9/'+encodeURIComponent(host));
   let hit=await cache.match(key);if(hit)return hit;
   // For accuracy, never use an old CMS snapshot disguised as live if a feed fails.
   // Cloudflare Workers have a limit on simultaneously open outbound sockets.
