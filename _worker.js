@@ -132,7 +132,10 @@ function normalize(row,type){
     if(!n.u && /^[a-z0-9%-]+$/i.test(d.listingSlug||''))n.u=SITE+'/town-directory/'+d.listingSlug;
     if(n.t==='walk'){
       let word=(n.n+' '+n.d).toLowerCase();
-      if(/cycle shop|bike hire|cycle hire|bicycle shop|bike rental/.test(word) || !/walk|trail|circular|footpath|woodland|hike|hiking|towpath|path|falls|waterfall/.test(word))return null;
+      // v73 (21 Dec 2026): the hub's own category decides. Listings such as parks,
+      // nature reserves and strolls were dropped for not containing "walk", "trail" etc.
+      // Bike shops and golf clubs stay out; the v57 start-point rule still applies below.
+      if(/cycle shop|bike hire|cycle hire|bicycle shop|bike rental/.test(word) || /\bgolf (club|course|(&|and) country club)\b/i.test(n.n))return null;
     }
   }else if(type==='business'){
     // The White Shire's separately maintained business listings include
