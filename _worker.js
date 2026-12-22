@@ -194,11 +194,23 @@ function normalize(row,type){
     n.p=asText(d.postcode,16).toUpperCase().replace(/\s+/g,'');
     if(n.p&&!/^[A-Z]{1,2}[0-9][A-Z0-9]?[0-9][A-Z]{2}$/.test(n.p))n.p='';
     n.s=n.t==='stay'?'Places to Stay':(rawCat==='entertainment'?'Entertainment':(asText(d.sourceName,120)||'Yorkshire visitor guide'));
-    n.d=asText(d.summary,300);n.u=safeHttps(d.whiteShireUrl)||safeHttps(d.sourceUrl);
-    // 28 Nov 2026: Wix full address for map pop-ups only. Kept out of n.r on purpose,
-    // because n.r feeds the browser's address pin lookup and pins must not move.
+    n.d=asText(d.summary,300);
+    // v75 (22 Dec 2026): a curated card's visitor link must be the place's own
+    // website/social page. whiteShireUrl is only honoured when it really is a
+    // White Shire page; an external value there (e.g. a tourism directory) is
+    // ignored so it can never become the card link. The place's own website
+    // field wins over sourceUrl, and a directory/tourism/booking host is
+    // never labelled "Official website" even if sourceName claims it.
+    const wsCandidate=safeHttps(d.whiteShireUrl);
+    const wsUrl=wsCandidate&&(wsCandidate.startsWith(SITE+'/')||wsCandidate===SITE+'/')?wsCandidate:'';
+    const ownWeb=safeHttps(d.website)||safeHttps(d.sourceUrl);
+    n.u=wsUrl||ownWeb;
     {const ra=asText(d.hubAddress,240);if(ra)n.ra=ra;}
-    n.web=safeHttps(d.sourceUrl);if(n.web===n.u)n.web='';
+    n.web=ownWeb;if(n.web===n.u)n.web='';
+    const ownHost=(()=>{try{return new URL(ownWeb).hostname.toLowerCase();}catch{return '';}})();
+    const directoryHost=/(^|\.)(visitnorthallerton\.org\.uk|visitnorthyorkshire\.com|visiteastyorkshire\.co\.uk|camra\.org\.uk|tripadvisor\.|booking\.com|hotels\.com|airbnb\.|sykes\.|laterooms\.|expedia\.|yelp\.|google\.|facebook\.com|instagram\.com)/.test(ownHost);
+    n.webLabel=ownWeb&&!directoryHost&&/official/i.test(String(d.sourceName||''))?'Official website ↗':'';
+    if(directoryHost&&(ownHost.endsWith('facebook.com')||ownHost.endsWith('instagram.com')))n.webLabel='Own social page ↗';
     n.approxTown=d.approxTown===true||!n.p;
     n.approxPostcode=Boolean(n.p)&&d.coordinateVerified!==true;
     n.sourceKind='curated-official';n.sourceVerified=String(d.sourceDate);
@@ -329,7 +341,7 @@ function eventWindowFilter(){
 }
 async function liveCatalog(env,ctx,host){
   if(!env.WIX_API_KEY)return json({mode:'preview',message:'Live Wix connection unavailable. Saved listings may be displayed; current event information is not provided.'});
-  const cache=caches.default,key=new Request('https://quick-finder-cache.thewhiteshire.co.uk/catalog/v11/'+encodeURIComponent(host));
+  const cache=caches.default,key=new Request('https://quick-finder-cache.thewhiteshire.co.uk/catalog/v12/'+encodeURIComponent(host));
   let hit=await cache.match(key);if(hit)return hit;
   // For accuracy, never use an old CMS snapshot disguised as live if a feed fails.
   // Cloudflare Workers have a limit on simultaneously open outbound sockets.

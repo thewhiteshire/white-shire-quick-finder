@@ -445,7 +445,7 @@ function renderCards(items,mapGroup){const container=el('div','result-list');con
  const links=el('div','result-links');const wsLink=safeLink(x.u);addLink(links,whiteShireLinkLabel(x,wsLink),wsLink);if(x.web)addLink(links,x.webLabel||(x.sourceKind==='curated-official'?(x.t==='walk'?'Walk guide / publisher ↗':'Visitor information ↗'):'Official website ↗'),safeExternal(x.web));
  // The CMS sometimes uses the source URL as u, with web intentionally blank.
  // Keep the source accessible, but never mislabel it as a White Shire article.
- if(!wsLink&&!x.web&&x.sourceKind==='curated-official')addLink(links,'Visitor information ↗',safeExternal(x.u));
+ if(!wsLink&&!x.web&&x.sourceKind==='curated-official')addLink(links,x.webLabel||'Visitor information ↗',safeExternal(x.u)); // v75: own website keeps its Official website label
  if(x.p){const areaOnly=x.approxTown===true&&!popupAddress(x).street;const query=mapQuery(x)||x.p;const map='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(query);addLink(links,areaOnly?'Map postcode area ↗':'Map ↗',map);}else if(coordOK(x.a,x.o)){const name=x.approxTown?(x.w||x.n)+', Yorkshire':x.a.toFixed(5)+','+x.o.toFixed(5);const map='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(name);addLink(links,'Map area ↗',map);}addPlaceShare(links,x,wsLink);card.append(links);container.append(card);if(mappable(x))placed.push([x,card]);
 }
  // The map button sits INSIDE the result list so log.lastElementChild is still the
