@@ -211,7 +211,18 @@ function familyExperienceScore(x){
 
 // On-demand source: one FSA call when searching for pubs. Nothing imported into Wix.
 // Keep White Shire listings first, and exclude matching external businesses.
-const listingKey=x=>String(x.n||'').toLowerCase().replace(/^the\s+/,'').replace(/[^a-z0-9]/g,'');
+// 22 Dec 2026 (Rotherham hub): the same place arrives under name variants the
+// old key missed — hub "The Little Haven Micro Bar" vs FSA "The Little Haven
+// Ltd", hub "Dragon's Tap" vs FSA "The Dragon Tap", coffee guide "Smith Street
+// Coffee Roasters" vs OpenStreetMap "Smith Street Coffee Shop" (same postcodes).
+// Canonical key: drop company/venue descriptor words and stem a trailing
+// possessive/plural "s", so those variants compare as one place. Callers still
+// require a matching postcode, nearby pin or same town before dropping a copy.
+const LISTING_STOPWORDS=new Set(['the','ltd','limited','plc','company','co','micro','bar','pub','inn','hotel','tavern','freehouse','coffee','shop','shops','roaster','roasters','roastery','cafe']);
+const listingKey=x=>String(x.n||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+  .replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim().split(' ')
+  .filter(w=>w&&w!=='s'&&!LISTING_STOPWORDS.has(w))
+  .map(w=>w.length>4&&w.endsWith('s')&&!w.endsWith('ss')?w.slice(0,-1):w).join('');
 // Boot & Shoe, Ackworth: reported closed 31 October 2026, but checked open
 // 17 December 2026 (own Facebook 12 December live music; official website
 // festive menu, WF7 7DF) - exclusion removed.
@@ -305,6 +316,10 @@ const osmAlreadyListed=(c,y)=>{
   if(!a||!b)return false;
   const namesAgree=a===b||(Math.min(a.length,b.length)>=7&&(a.includes(b)||b.includes(a)));
   if(!namesAgree)return false;
+  // Same full postcode settles it even when the listed copy has no pin and a
+  // different town label (Smith Street: Attercliffe guide vs Sheffield OSM).
+  const pcA=normalPC(c.p),pcB=normalPC(y.p);
+  if(pcA&&pcB&&fullPC(pcA))return pcA===pcB;
   if(coordOK(c.a,c.o)&&coordOK(y.a,y.o))return hav(c.a,c.o,y.a,y.o)<0.5;
   return Boolean(c.w&&y.w&&c.w.toLowerCase()===y.w.toLowerCase());
 };
@@ -399,8 +414,7 @@ function results(intent,q,limit,maxRadius=state.radius){let picked=[...state.ite
   // full postcode, names that match once "the" and a trailing inn/hotel/pub word
   // are removed are one place: keep the White Shire listing, drop the others.
   if(intent!=='walk'&&intent!=='event'){
-   const core=x=>String(x.n||'').toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()
-     .replace(/^the /,'').replace(/ (inn|hotel|pub|bar|tavern|free house|freehouse|public house)$/,'').replace(/ /g,'');
+   const core=x=>listingKey(x); // canonical key above: Ltd/Micro Bar/possessive variants match
    const rank=x=>String(x.id||'').startsWith('directory-')||String(x.id||'').startsWith('coffee-')?0:x.sourceKind==='external'?2:1;
    const samePlace=(a,b)=>{if(a.t==='event'||b.t==='event')return false;const pa=normalPC(a.p),pb=normalPC(b.p);if(!pa||pa!==pb||!fullPC(pa))return false;const x=core(a),y=core(b);if(!x||!y)return false;if(x===y)return true;const [s,l]=x.length<=y.length?[x,y]:[y,x];return s.length>=4&&l.startsWith(s);};
    const kept=[];
