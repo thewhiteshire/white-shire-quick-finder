@@ -341,7 +341,12 @@ function eventWindowFilter(){
 }
 async function liveCatalog(env,ctx,host){
   if(!env.WIX_API_KEY)return json({mode:'preview',message:'Live Wix connection unavailable. Saved listings may be displayed; current event information is not provided.'});
-  const cache=caches.default,key=new Request('https://quick-finder-cache.thewhiteshire.co.uk/catalog/v12/'+encodeURIComponent(host));
+  // v77 (22 Dec 2026): catalogue cache v13. The Hawthornes exact pin was added
+  // to FinderCurated at 09:17 but the v12 catalogue snapshot fetched 09:12
+  // (s-maxage=600) kept serving a/o null, so the live card showed no pin.
+  // Bumping the cache key forces a fresh catalogue on deploy. CMS pin fixes
+  // still take up to 10 minutes to appear while a snapshot is cached.
+  const cache=caches.default,key=new Request('https://quick-finder-cache.thewhiteshire.co.uk/catalog/v13/'+encodeURIComponent(host));
   let hit=await cache.match(key);if(hit)return hit;
   // For accuracy, never use an old CMS snapshot disguised as live if a feed fails.
   // Cloudflare Workers have a limit on simultaneously open outbound sockets.
