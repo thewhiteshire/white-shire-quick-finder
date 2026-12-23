@@ -1,0 +1,8 @@
+/* Self-hosted 23 Dec 2026: same Archivo/Fahkwang weights as the old Google Fonts link,
+   latin subset, served by _worker.js from /assets/fonts/ (binary cannot go through the
+   GitHub text push, so the woff2 files are embedded base64 in the worker). */
+@font-face{font-family:'Archivo';font-style:normal;font-weight:700;font-display:swap;src:url('/assets/fonts/archivo-700.woff2') format('woff2')}
+@font-face{font-family:'Archivo';font-style:normal;font-weight:800;font-display:swap;src:url('/assets/fonts/archivo-800.woff2') format('woff2')}
+@font-face{font-family:'Fahkwang';font-style:normal;font-weight:400;font-display:swap;src:url('/assets/fonts/fahkwang-400.woff2') format('woff2')}
+@font-face{font-family:'Fahkwang';font-style:normal;font-weight:500;font-display:swap;src:url('/assets/fonts/fahkwang-500.woff2') format('woff2')}
+@font-face{font-family:'Fahkwang';font-style:normal;font-weight:600;font-display:swap;src:url('/assets/fonts/fahkwang-600.woff2') format('woff2')}
