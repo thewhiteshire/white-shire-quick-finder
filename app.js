@@ -1120,6 +1120,36 @@ function showStartMap(show){
   if(show&&startMapState.map)setTimeout(()=>startMapState.map.invalidateSize(),60);
 }
 
+
+// v81 (23 Dec 2026): a named place ("Talbot Malton") is a search, not a
+// category question. Match listing names directly; the town word only
+// ranks same-town copies first, it is never required in the name itself.
+function namedPlaceMatches(q){
+  const norm=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+    .replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim();
+  const townWords=new Set(norm(state.locName).split(' ').filter(Boolean));
+  const stop=new Set(['the','in','near','around','at','a','an','please','find','show','me','where','is','what','about']);
+  const tokens=norm(q).split(' ').filter(w=>w.length>=3&&!stop.has(w)&&!townWords.has(w));
+  if(!tokens.length)return [];
+  const phrase=tokens.join(' ');
+  const scored=[];
+  for(const x of state.items||[]){
+    if(!x.n||knownClosedPub(x))continue;
+    const name=norm(x.n);
+    const nameTokens=new Set(name.split(' '));
+    let score=0;
+    if(name===phrase||name==='the '+phrase)score=100;
+    else if(name.includes(phrase))score=80;
+    else if(tokens.every(t=>nameTokens.has(t)))score=60;
+    else continue;
+    if(x.w&&state.locName&&norm(x.w)===norm(state.locName))score+=20;
+    const dist=coordOK(x.a,x.o)&&coordOK(state.lat,state.lng)?hav(state.lat,state.lng,x.a,x.o):null;
+    scored.push({...x,dist,matchedTown:Boolean(x.w&&state.locName&&norm(x.w)===norm(state.locName)),_score:score});
+  }
+  scored.sort((a,b)=>b._score-a._score||((a.dist??1e9)-(b.dist??1e9))||String(a.n).localeCompare(String(b.n)));
+  const seen=new Set();
+  return scored.filter(x=>{const k=norm(x.n)+'|'+normalPC(x.p);if(seen.has(k))return false;seen.add(k);return true;}).slice(0,18);
+}
 async function ask(query,rerun=false){showStartMap(false);const q=String(query||'').trim().slice(0,320);if(!q)return;const currentRequest=++state.requestNumber;
   // Only show the current selection. Keeping every previous answer made new
   // categories appear beneath long result lists, where people missed them.
@@ -1143,7 +1173,18 @@ async function ask(query,rerun=false){showStartMap(false);const q=String(query||
     if(location.correctedFrom)$('location-note').textContent='Showing '+location.name+' (corrected from “'+location.correctedFrom+'”).';
   }
   const intent=detectIntent(q);
-  if(!intent){say('I can help you find cafés and coffee, shopping, pubs, walks, events, family activities, places to stay or places to explore. What would you fancy?');return;}
+  if(!intent){
+    const named=namedPlaceMatches(q);
+    if(named.length){
+      const start=say(named.length===1?'I found '+named[0].n+(named[0].w?' in '+named[0].w:'')+'.':'I found '+named.length+' places matching “'+q+'”. Here '+(named.length===1?'it is':'they are')+'.');
+      const list=renderCards(named);
+      {const g=list&&list.__mapGroup;if(g&&g.button&&!g.box&&!g.button.disabled)g.button.click();}
+      revealInSixes(list,'see');
+      revealAnswer(start);
+      return;
+    }
+    say('I can help you find cafés and coffee, shopping, pubs, walks, events, family activities, places to stay or places to explore. What would you fancy?');return;
+  }
   state.intent=intent;
   $$('.quick-questions [data-query]').forEach(b=>{const active=detectIntent(b.dataset.query)===intent;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));});
   if(state.mode==='loading'){say('I’m still loading the listings. Please try again in a moment.');return;}
@@ -1757,7 +1798,9 @@ function nowPick(){
  return list[0];
 }
 function whatsOnNow(){
- if(nowSeen()||document.getElementById('ws-now-card'))return;
+ // v81: never cover result cards the visitor is reading. If a search is
+ // already showing, skip this visit's card rather than overlap it.
+ if(nowSeen()||document.getElementById('ws-now-card')||log.querySelector('.result-card'))return;
  const x=nowPick();if(!x)return;
  nowMark();
  const day=londonToday();
