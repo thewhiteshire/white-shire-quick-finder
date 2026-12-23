@@ -378,7 +378,7 @@ async function liveCatalog(env,ctx,host,req){
     // v80: repeat visits revalidate with the ETag instead of re-downloading
     // the whole catalogue; unchanged means a 304 with no body.
     const etag=hit.headers.get('ETag');
-    if(etag&&req&&req.headers.get('If-None-Match')===etag)
+    if(etag&&req&&(req.headers.get('If-None-Match')||'').replace(/^W\//,'')===etag.replace(/^W\//,''))
       return new Response(null,{status:304,headers:{'ETag':etag,'Cache-Control':hit.headers.get('Cache-Control')||'public, max-age=120, s-maxage=600, stale-while-revalidate=600'}});
     return hit;
   }
@@ -419,7 +419,7 @@ async function liveCatalog(env,ctx,host,req){
   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(body));
   const etag='"'+[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,32)+'"';
   const cacheControl=failures.length||payload.blogStatus!=='live'?'public, max-age=0, s-maxage=60':'public, max-age=120, s-maxage=600, stale-while-revalidate=600';
-  if(req&&req.headers.get('If-None-Match')===etag)
+  if(req&&(req.headers.get('If-None-Match')||'').replace(/^W\//,'')===etag)
     return new Response(null,{status:304,headers:{'ETag':etag,'Cache-Control':cacheControl}});
   const output=new Response(body,{headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':cacheControl,'ETag':etag,'X-Content-Type-Options':'nosniff'}});
   ctx.waitUntil(cache.put(key,output.clone()));return output;
