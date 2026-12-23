@@ -1068,6 +1068,9 @@ async function initStartMap(){
     const L=startMapState.L||await loadLeaflet();
     startMapState.L=L;
     if(!startMapState.map){
+      // v78: clear the "Loading the Yorkshire map…" placeholder that stops
+      // the panel sitting blank while the catalogue loads.
+      canvas.replaceChildren();
       const map=L.map(canvas,{scrollWheelZoom:false,attributionControl:true});
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(map);
       map.fitBounds([[53.35,-2.45],[54.6,0.1]]);

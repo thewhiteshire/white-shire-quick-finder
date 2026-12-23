@@ -272,6 +272,19 @@ function normalise(rows){
   const src=x=>x.id.split('-')[0];
   const keyOf=x=>{const p=placeKey(x.n,x.w);return p.length>=3?townKey(x.w)+'|'+p:'nokey|'+x.id;};
   const coffeeKeys=new Set(data.filter(x=>src(x)==='coffee'&&x.w).map(keyOf));
+  // v78 (23 Dec 2026): the town label differs between copies of one place
+  // (hub town "Easingwold" vs village "Husthwaite"/"Crayke"/"Coxwold"), so
+  // the town key above missed exact duplicates (Plum & Partridge, The
+  // Durham Ox, Coxwold Tearoom). Same type + same name + same full
+  // postcode is the same place whatever town label each copy carries.
+  // Type is in the key: a pub and a stay at one address are two listings.
+  const pcKeyOf=x=>{
+    const pc=String(x.p||'').toUpperCase().replace(/\s+/g,'');
+    if(!/^[A-Z]{1,2}[0-9][A-Z0-9]?[0-9][A-Z]{2}$/.test(pc))return '';
+    const name=fold(x.n).replace(/[^a-z0-9]+/g,' ').trim().replace(/^the\s+/,'').replace(/[^a-z0-9]/g,'');
+    return name.length>=3?x.t+'|'+name+'|'+pc:'';
+  };
+  const masterPcKeys=new Set(data.filter(x=>['directory','coffee'].includes(src(x))).map(pcKeyOf).filter(Boolean));
   const hubKeys=new Set(),hubPosts=new Set();
   for(const x of data){if(src(x)!=='directory')continue;
     if(x.t==='coffee'&&coffeeKeys.has(keyOf(x)))continue;
@@ -285,7 +298,7 @@ function normalise(rows){
     if(d.status!=='ACTIVE'&&d.name){const p=placeKey(d.name,d.townName);if(p.length>=3)hubOff.add(townKey(d.townName)+'|'+p);}}
   const kept=data.filter(x=>{const k=src(x);
     if(k==='directory')return !(x.t==='coffee'&&coffeeKeys.has(keyOf(x)));
-    if(['curated','free','mysteries'].includes(k)&&x.w&&(hubKeys.has(keyOf(x))||coffeeKeys.has(keyOf(x))||hubOff.has(keyOf(x))))return false;
+    if(['curated','free','mysteries'].includes(k)&&((x.w&&(hubKeys.has(keyOf(x))||coffeeKeys.has(keyOf(x))||hubOff.has(keyOf(x))))||masterPcKeys.has(pcKeyOf(x))))return false;
     if(k==='blog'&&hubPosts.has((x.u||'').split(/[?#]/)[0].replace(/\/$/,'').toLowerCase()))return false;
     return true;
   });
@@ -341,12 +354,15 @@ function eventWindowFilter(){
 }
 async function liveCatalog(env,ctx,host){
   if(!env.WIX_API_KEY)return json({mode:'preview',message:'Live Wix connection unavailable. Saved listings may be displayed; current event information is not provided.'});
+  // v78 (23 Dec 2026): catalogue cache v14, so the v78 dedupe (same type,
+  // name and full postcode, any town label) shows straight away instead of
+  // waiting out a cached v13 snapshot with the Easingwold duplicates in it.
   // v77 (22 Dec 2026): catalogue cache v13. The Hawthornes exact pin was added
   // to FinderCurated at 09:17 but the v12 catalogue snapshot fetched 09:12
   // (s-maxage=600) kept serving a/o null, so the live card showed no pin.
   // Bumping the cache key forces a fresh catalogue on deploy. CMS pin fixes
   // still take up to 10 minutes to appear while a snapshot is cached.
-  const cache=caches.default,key=new Request('https://quick-finder-cache.thewhiteshire.co.uk/catalog/v13/'+encodeURIComponent(host));
+  const cache=caches.default,key=new Request('https://quick-finder-cache.thewhiteshire.co.uk/catalog/v14/'+encodeURIComponent(host));
   let hit=await cache.match(key);if(hit)return hit;
   // For accuracy, never use an old CMS snapshot disguised as live if a feed fails.
   // Cloudflare Workers have a limit on simultaneously open outbound sockets.
