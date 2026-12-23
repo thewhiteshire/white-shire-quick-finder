@@ -15,7 +15,7 @@ const coordOK=(a,o)=>Number.isFinite(a)&&Number.isFinite(o)&&a>49&&a<61&&o>-9&&o
 const hav=(a,b,c,d)=>{const p=Math.PI/180,R=3958.7613,x=(c-a)*p,y=(d-b)*p;return 2*R*Math.asin(Math.sqrt(Math.sin(x/2)**2+Math.cos(a*p)*Math.cos(c*p)*Math.sin(y/2)**2))};
 const el=(tag,cls,content)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(content!=null)node.textContent=content;return node};
 const safeLink=x=>{if(!String(x||'').trim())return '';try{const u=new URL(x,BASE);return u.protocol==='https:'&&['www.thewhiteshire.co.uk','thewhiteshire.co.uk','ackworth-mystery-walk.pages.dev','scarborough-mystery-walk.pages.dev'].includes(u.hostname)||u.protocol==='https:'&&u.hostname==='white-shire-mystery-walks.sparkling-smoke-0c70.workers.dev'||u.protocol==='https:'&&u.origin===BASE||u.protocol==='https:'&&u.hostname.endsWith('.komoot.com')||u.protocol==='https:'&&u.hostname==='www.komoot.com'?u.href:''}catch{return ''}};
-const safeExternal=x=>{try{const u=new URL(x);return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}};
+const safeExternal=x=>{try{const u=new URL(String(x||'').startsWith('/')?BASE+x:x);return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}};
 // Scroll inside the chat pane only. Never animate the entire phone page or jerk the
 // user to the bottom of a multi-card answer.
 let pendingScroll=false;
@@ -1321,9 +1321,18 @@ async function load(){try{
   // A stalled optional API must not trap visitors on an endless loading screen.
   // We always label saved results as saved; events require a live dated feed.
   const optionalFetch=(url,ms)=>fetch(url,{signal:AbortSignal.timeout(ms)}).catch(()=>null);
-  const [previewResponse,liveResponse,localResponse,postcodeResponse]=await Promise.all([
-    fetch('/data/preview.json',{signal:AbortSignal.timeout(12000)}),
-    optionalFetch('/api/catalog',25000),
+  // v80 (23 Dec 2026): the saved preview catalogue (~55 KiB) is only a
+  // fallback, so it is no longer downloaded on every load. The small
+  // geo/towns/hubs file loads instead; preview items are fetched only if
+  // the live catalogue fails, has not arrived within 4 seconds, or the
+  // walking-blog feed is unavailable. Fallback labelling is unchanged.
+  let previewPromise=null;
+  const loadPreview=()=>previewPromise||(previewPromise=fetch('/data/preview.json',{signal:AbortSignal.timeout(12000)})
+    .then(async r=>{const j=await r.json();if(!j?.items?.length)throw Error('Missing preview catalogue');return j;}));
+  const livePromise=optionalFetch('/api/catalog',25000);
+  const slowTimer=setTimeout(()=>{loadPreview().catch(()=>{});},4000);
+  const [geoResponse,localResponse,postcodeResponse]=await Promise.all([
+    optionalFetch('/data/geo.json',12000),
     optionalFetch('/data/verified-local-pubs.json',8000),
     optionalFetch('/api/curated-postcodes',8000)
   ]);
@@ -1332,7 +1341,10 @@ async function load(){try{
   // Old data/verified-coverage.json included staged research without approval.
   // Published CMS items arrive from /api/catalog; saved walking-blog excerpts
   // are used *only* when Blog API permission is unavailable, and are labelled.
-  const preview=await previewResponse.json();if(!preview?.items?.length)throw Error('Missing preview catalogue');state.geo=preview.geo||{};
+  let preview=null;
+  if(geoResponse?.ok){try{preview=await geoResponse.json();}catch{preview=null;}}
+  if(!preview||!preview.geo){preview=await loadPreview();}
+  state.geo=preview.geo||{};
   // Batch-geocode new CMS postcodes when the feed changes. No static ZIP postcode list is required.
   const addLivePostcodes=async items=>{
     const list=[...new Set(items.map(x=>normalPC(x.p)).filter(x=>fullPC(x)&&!state.geo[x]))].slice(0,1200);
@@ -1357,6 +1369,7 @@ async function load(){try{
   // than the centre of its nearest town. The batch is server-cached for a week.
   if(postcodeResponse?.ok){try{const postcodeData=await postcodeResponse.json();for(const [pc,coords] of Object.entries(postcodeData.geo||{})){if(coordOK(coords?.[0],coords?.[1]))state.geo[pc]=coords;}}catch{}}
   state.towns=preview.towns||{};state.hubs=preview.hubs||[];initStartMap();for(const [name,postcode] of [['Brockadale','WF83LJ'],['Nostell','WF41QE'],['Wintersett','WF42EB'],['Kippax','LS257LY']]){const loc=state.geo[postcode];if(loc&&coordOK(loc[0],loc[1]))state.towns[name]=loc;}for(const h of state.hubs){if(coordOK(h.a,h.o))state.towns[h.n]=[h.a,h.o];}
+  const liveResponse=await livePromise;clearTimeout(slowTimer);
   if(liveResponse?.ok){const live=await liveResponse.json();if((live.mode==='live'||live.mode==='partial')&&Array.isArray(live.items)){
     state.blogStatus=live.blogStatus||'unavailable';
     // The Worker uses a separate field for optional CMS failures (including
@@ -1366,9 +1379,13 @@ async function load(){try{
       ...(Array.isArray(live.optionalUnavailable)?live.optionalUnavailable:[])
     ];
     state.unavailableCollections=[...new Set(missingSources.filter(x=>typeof x==='string'&&x.length<90))];
+    // v80: worker strips the repeated White Shire URL prefix; restore it
+    // here so every later comparison and link sees the full URL as before.
+    for(const x of live.items){if(typeof x.u==='string'&&x.u.startsWith('/'))x.u=BASE+x.u;if(typeof x.web==='string'&&x.web.startsWith('/'))x.web=BASE+x.web;}
     const combined=[...live.items,...localPubs];
     if(state.blogStatus==='unavailable'){
-      combined.push(...preview.items.filter(x=>x.b===true).map(x=>({...x,datedWalkPreview:true})));
+      const saved=preview.items?preview:await loadPreview();
+      combined.push(...saved.items.filter(x=>x.b===true).map(x=>({...x,datedWalkPreview:true})));
     }
     if(Array.isArray(live.hubs)&&live.hubs.length)state.hubs=live.hubs;
     initStartMap();
@@ -1383,7 +1400,8 @@ async function load(){try{
     setStatus(state.unavailableCollections.length?'Live listings · some categories unavailable':state.blogStatus==='live'?'Using live White Shire listings':'Live listings · some walking records from a saved copy',(state.unavailableCollections.length||state.blogStatus!=='live')?'warn':'');return;
   }
   if(live.mode==='unavailable'){state.mode='unavailable';setStatus('Live listings temporarily unavailable','warn');warning('The live Wix feed is temporarily unavailable. Saved results have not been substituted without notice.');return;}}
-  state.items=decorate([...preview.items,...localPubs]);state.mode='preview';
+  const saved=preview.items?preview:await loadPreview();
+  state.items=decorate([...saved.items,...localPubs]);state.mode='preview';
   setStatus('Saved listings · live updates unavailable','warn');
  }catch(e){console.error('Quick Finder catalogue failure',e);state.mode='unavailable';setStatus('Listings unavailable','warn');warning('The listing data could not be loaded. Please refresh the page and try again.');}}
 form.addEventListener('submit',e=>{e.preventDefault();ask(chat.value)});

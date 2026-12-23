@@ -327,7 +327,17 @@ function normalise(rows){
   const fullStartPc=p=>/^[A-Z]{1,2}[0-9][A-Z0-9]?[0-9][A-Z]{2}$/.test(String(p||'').toUpperCase().replace(/\s+/g,''));
   const items=[...seen.values()].filter(x=>x.t!=='walk'||
     (Number.isFinite(x.a)&&Number.isFinite(x.o))||fullStartPc(x.p));
-  return {mode:'live',fetchedAt:new Date().toISOString(),items,hubs};
+  // v80 (23 Dec 2026): lossless catalogue slimming. Empty/null/false fields
+  // carry no information (the client checks ===true / truthiness), White
+  // Shire URLs lose their repeated prefix (client re-expands a leading /),
+  // and pins round to 5dp (~1m). Same items, same ids, no row cap.
+  const slim=x=>{const o={};for(const[k,v]of Object.entries(x)){
+    if(v===''||v===null||v===false||v===undefined)continue;
+    if((k==='u'||k==='web')&&typeof v==='string'&&v.startsWith(SITE+'/'))o[k]=v.slice(SITE.length);
+    else if((k==='a'||k==='o')&&Number.isFinite(v))o[k]=Math.round(v*1e5)/1e5;
+    else o[k]=v;}return o;};
+  return {mode:'live',fetchedAt:new Date().toISOString(),items:items.map(slim),
+    hubs:hubs.map(h=>({...h,a:Math.round(h.a*1e5)/1e5,o:Math.round(h.o*1e5)/1e5}))};
 }
 // Preserve Promise.allSettled semantics and source ordering while capping
 // requests that can be active at once. One failed optional source is reported
@@ -352,7 +362,7 @@ function eventWindowFilter(){
     {$or:[{endDate:{$gte:{$date:from}}},{endDate:{$exists:false}}]},
     {$or:[{startDate:{$lte:{$date:to}}},{startDate:{$exists:false}}]}]};
 }
-async function liveCatalog(env,ctx,host){
+async function liveCatalog(env,ctx,host,req){
   if(!env.WIX_API_KEY)return json({mode:'preview',message:'Live Wix connection unavailable. Saved listings may be displayed; current event information is not provided.'});
   // v78 (23 Dec 2026): catalogue cache v14, so the v78 dedupe (same type,
   // name and full postcode, any town label) shows straight away instead of
@@ -362,8 +372,16 @@ async function liveCatalog(env,ctx,host){
   // (s-maxage=600) kept serving a/o null, so the live card showed no pin.
   // Bumping the cache key forces a fresh catalogue on deploy. CMS pin fixes
   // still take up to 10 minutes to appear while a snapshot is cached.
-  const cache=caches.default,key=new Request('https://quick-finder-cache.thewhiteshire.co.uk/catalog/v14/'+encodeURIComponent(host));
-  let hit=await cache.match(key);if(hit)return hit;
+  const cache=caches.default,key=new Request('https://quick-finder-cache.thewhiteshire.co.uk/catalog/v15/'+encodeURIComponent(host));
+  let hit=await cache.match(key);
+  if(hit){
+    // v80: repeat visits revalidate with the ETag instead of re-downloading
+    // the whole catalogue; unchanged means a 304 with no body.
+    const etag=hit.headers.get('ETag');
+    if(etag&&req&&req.headers.get('If-None-Match')===etag)
+      return new Response(null,{status:304,headers:{'ETag':etag,'Cache-Control':hit.headers.get('Cache-Control')||'public, max-age=120, s-maxage=600, stale-while-revalidate=600'}});
+    return hit;
+  }
   // For accuracy, never use an old CMS snapshot disguised as live if a feed fails.
   // Cloudflare Workers have a limit on simultaneously open outbound sockets.
   // Run at most four Wix feed paginations at once rather than opening eight
@@ -397,7 +415,13 @@ async function liveCatalog(env,ctx,host){
   payload.optionalUnavailable=optionalFailures;
   payload.blogStatus=blogResult?.status==='fulfilled'?'live':'unavailable';
   if(payload.blogStatus==='unavailable')console.warn('Walking Blog not accessible with this API key; serving other live categories, walking blog fallback will be labelled dated preview.');
-  const output=new Response(JSON.stringify(payload),{headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':failures.length||payload.blogStatus!=='live'?'public, max-age=0, s-maxage=60':'public, max-age=0, s-maxage=600','X-Content-Type-Options':'nosniff'}});
+  const body=JSON.stringify(payload);
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(body));
+  const etag='"'+[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,32)+'"';
+  const cacheControl=failures.length||payload.blogStatus!=='live'?'public, max-age=0, s-maxage=60':'public, max-age=120, s-maxage=600, stale-while-revalidate=600';
+  if(req&&req.headers.get('If-None-Match')===etag)
+    return new Response(null,{status:304,headers:{'ETag':etag,'Cache-Control':cacheControl}});
+  const output=new Response(body,{headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':cacheControl,'ETag':etag,'X-Content-Type-Options':'nosniff'}});
   ctx.waitUntil(cache.put(key,output.clone()));return output;
 }
 
@@ -889,7 +913,7 @@ export default {async fetch(req,env,ctx){
   }
   if(p==='/api/catalog'){
     if(req.method!=='GET')return json({message:'Method not allowed'},405);
-    try{return await liveCatalog(env,ctx,new URL(req.url).hostname);}catch(error){console.error('Quick Finder catalog unavailable',String(error).slice(0,180));return json({mode:'unavailable',message:'The live listings are temporarily unavailable. Please try again shortly.'},503);}
+    try{return await liveCatalog(env,ctx,new URL(req.url).hostname,req);}catch(error){console.error('Quick Finder catalog unavailable',String(error).slice(0,180));return json({mode:'unavailable',message:'The live listings are temporarily unavailable. Please try again shortly.'},503);}
   }
   if(p==='/api/place'){
     if(req.method!=='GET')return json({message:'Method not allowed'},405);
