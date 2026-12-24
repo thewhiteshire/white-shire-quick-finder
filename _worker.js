@@ -431,7 +431,9 @@ async function buildCatalog(env,cache,key,ctx=null,req=null){
   payload.blogStatus=blogResult?.status==='fulfilled'?'live':'unavailable';
   if(payload.blogStatus==='unavailable')console.warn('Walking Blog not accessible with this API key; serving other live categories, walking blog fallback will be labelled dated preview.');
   const body=JSON.stringify(payload);
-  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(body));
+  // v83: ETag over content only; fetchedAt changes every rebuild and was
+  // defeating every 304 revalidation.
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify({mode:payload.mode,items:payload.items,hubs:payload.hubs,unavailable:payload.unavailable,optionalUnavailable:payload.optionalUnavailable,blogStatus:payload.blogStatus})));
   const etag='"'+[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,32)+'"';
   const healthy=!failures.length&&payload.blogStatus==='live';
   const cacheControl=healthy?'public, max-age=120, s-maxage=86400, stale-while-revalidate=86400':'public, max-age=0, s-maxage=60';
