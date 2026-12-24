@@ -1388,7 +1388,9 @@ async function load(){try{
   state.geo=preview.geo||{};
   // Batch-geocode new CMS postcodes when the feed changes. No static ZIP postcode list is required.
   const addLivePostcodes=async items=>{
-    const list=[...new Set(items.map(x=>normalPC(x.p)).filter(x=>fullPC(x)&&!state.geo[x]))].slice(0,1200);
+    // v83: only listings without a pin need a postcode position (761 of
+    // 1,713 missing postcodes on 24 Dec); pinned listings never wait.
+    const list=[...new Set(items.filter(x=>!coordOK(x.a,x.o)).map(x=>normalPC(x.p)).filter(x=>fullPC(x)&&!state.geo[x]))].slice(0,1200);
     if(!list.length)return;
     // Pages adds new postcodes without a redeploy. Limit each request and serve all
     // eligible verified entries, not just the first few hundred.
@@ -1409,7 +1411,10 @@ async function load(){try{
   // A real published venue/start postcode provides a more useful area location
   // than the centre of its nearest town. The batch is server-cached for a week.
   if(postcodeResponse?.ok){try{const postcodeData=await postcodeResponse.json();for(const [pc,coords] of Object.entries(postcodeData.geo||{})){if(coordOK(coords?.[0],coords?.[1]))state.geo[pc]=coords;}}catch{}}
-  state.towns=preview.towns||{};state.hubs=preview.hubs||[];initStartMap();for(const [name,postcode] of [['Brockadale','WF83LJ'],['Nostell','WF41QE'],['Wintersett','WF42EB'],['Kippax','LS257LY']]){const loc=state.geo[postcode];if(loc&&coordOK(loc[0],loc[1]))state.towns[name]=loc;}for(const h of state.hubs){if(coordOK(h.a,h.o))state.towns[h.n]=[h.a,h.o];}
+  state.towns=preview.towns||{};state.hubs=preview.hubs||[];initStartMap();
+  // v83: resolve a linked town as soon as town centres arrive, in parallel
+  // with the catalogue, instead of after the whole catalogue has loaded.
+  applyLinkedLocation().catch(()=>{});for(const [name,postcode] of [['Brockadale','WF83LJ'],['Nostell','WF41QE'],['Wintersett','WF42EB'],['Kippax','LS257LY']]){const loc=state.geo[postcode];if(loc&&coordOK(loc[0],loc[1]))state.towns[name]=loc;}for(const h of state.hubs){if(coordOK(h.a,h.o))state.towns[h.n]=[h.a,h.o];}
   const liveResponse=await livePromise;clearTimeout(slowTimer);
   if(liveResponse?.ok){const live=await liveResponse.json();if((live.mode==='live'||live.mode==='partial')&&Array.isArray(live.items)){
     state.blogStatus=live.blogStatus||'unavailable';
@@ -1431,8 +1436,12 @@ async function load(){try{
     if(Array.isArray(live.hubs)&&live.hubs.length)state.hubs=live.hubs;
     initStartMap();
     for(const x of live.hubs||[]){if(coordOK(x.a,x.o))state.towns[x.n]=[x.a,x.o];}
-    await addLivePostcodes(combined);
     state.items=decorate(combined);state.mode='live';
+    // v83: postcode positions fill in behind the first answer. Give a fast
+    // (cached) fill 400ms to land, then show results; pins improve for the
+    // next search once the fill completes and items are redecorated.
+    const postcodeFill=addLivePostcodes(combined).then(()=>{state.items=decorate(combined);}).catch(()=>{});
+    await Promise.race([postcodeFill,new Promise(r=>setTimeout(r,400))]);
     if(state.unavailableCollections.includes('FinderCurated')){
       warning('Some verified White Shire town and heritage listings are temporarily unavailable. Searches may be incomplete; please try again later.');
     }
@@ -1760,19 +1769,28 @@ place.addEventListener('input',()=>{place.removeAttribute('aria-invalid');$('tow
 // A public, read-only connection for the Day Planner and Town Hubs: link to the
 // existing Quick Finder with a town, a category and an optional distance.
 // No new database, no automatic promotion into a recommended day-out stop.
+let linkedLocationPromise=null;
+function applyLinkedLocation(){
+ if(linkedLocationPromise)return linkedLocationPromise;
+ linkedLocationPromise=(async()=>{
+  const params=new URLSearchParams(window.location.search);
+  const target=String(params.get('town')||'').trim().slice(0,90);
+  const radius=Number(params.get('radius'));
+  if([2,5,10,20].includes(radius))setRadius(radius);
+  if(!target)return true;
+  const location=await locationFromString(target);
+  if(!location){$('location-note').textContent='Linked town not found. Enter a town or postcode above.';$('location-current').textContent='No search area selected yet';return false;}
+  saveLocation(location,'manual',true);
+  return true;
+ })();
+ return linkedLocationPromise;
+}
 async function initialiseLinkedSearch(){
  const params=new URLSearchParams(window.location.search);
- const target=String(params.get('town')||'').trim().slice(0,90);
  const find=String(params.get('find')||'').trim().toLowerCase();
  const categories={entertainment:'Find entertainment nearby',event:"What's on nearby?",heritage:'Find historic places nearby',pub:'Find a pub nearby',coffee:'Find a café or coffee nearby',walk:'Find a walk nearby',shop:'Find shopping nearby',family:'Things to do with the family nearby',see:'Find places to visit nearby',stay:'Find places to stay nearby'};
- const radius=Number(params.get('radius'));
- if([2,5,10,20].includes(radius))setRadius(radius);
- if(target){
-  const location=await locationFromString(target);
-  if(!location){$('location-note').textContent='Linked town not found. Enter a town or postcode above.';return;}
-  saveLocation(location,'manual',true);
- }
- if(Object.hasOwn(categories,find)&&coordOK(state.lat,state.lng))await ask(categories[find],true);
+ const ok=await applyLinkedLocation();
+ if(ok&&Object.hasOwn(categories,find)&&coordOK(state.lat,state.lng))await ask(categories[find],true);
 }
 
 // v66 (6 Dec 2026, owner approved): "What's on now" card. One small, easy-to-close

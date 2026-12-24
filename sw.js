@@ -1,5 +1,5 @@
 /* White Shire Quick Finder PWA: app shell only. Live recommendations never cached as fresh. */
-const VERSION='white-shire-quickfinder-shell-20261223-v81-named-search';
+const VERSION='white-shire-quickfinder-shell-20261224-v83-preset-speed';
 const SHELL=['/','/index.html','/styles.css','/app.js','/pwa.js','/video.js','/manifest.webmanifest',
  '/assets/icon.svg','/assets/icon-192.png','/assets/icon-512.png',
  '/assets/apple-touch-icon.png','/assets/the-white-shire-official-logo.jpg',
@@ -21,6 +21,11 @@ self.addEventListener('fetch', event => {
     return;
   }
   if(SHELL.includes(url.pathname)){
-    event.respondWith(fetch(req).then(resp=>{if(resp.ok){const copy=resp.clone();event.waitUntil(caches.open(VERSION).then(cache=>cache.put(req,copy)));}return resp;}).catch(()=>caches.match(req)));
+    // v83: shell assets serve from cache at once and refresh behind the
+    // visit, instead of waiting on the network on every repeat visit.
+    event.respondWith(caches.match(req).then(cached=>{
+      const network=fetch(req).then(resp=>{if(resp.ok){const copy=resp.clone();event.waitUntil(caches.open(VERSION).then(cache=>cache.put(req,copy)));}return resp;});
+      return cached||network.catch(()=>caches.match(req));
+    }));
   }
 });

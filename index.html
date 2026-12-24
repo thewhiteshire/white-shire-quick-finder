@@ -173,6 +173,18 @@
       <video id="videoPlayer" controls playsinline preload="none" poster="/assets/videos/how-it-works.jpg"></video>
     </div>
   </div>
+  <script>
+  // v83 (24 Dec 2026): a linked town shows at once, before app.js or the
+  // catalogue arrive, so a listing-page tap never looks ignored.
+  (()=>{try{const q=new URLSearchParams(location.search);const town=String(q.get('town')||'').trim().slice(0,90);if(!town)return;
+    const set=(id,text)=>{const n=document.getElementById(id);if(n)n.textContent=text;};
+    const input=document.getElementById('place-input');if(input)input.value=town;
+    set('location-current','Loading '+town+'\u2026');
+    set('location-note','Finding listings around '+town+'\u2026');
+    set('data-status','Loading '+town+' listings\u2026');
+    set('place-label','CHANGE TOWN OR POSTCODE');
+  }catch(e){}})();
+  </script>
   <script src="/app.js" defer></script>
   <script src="/video.js" defer></script>
   <script src="/pwa.js" defer></script>

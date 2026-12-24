@@ -378,16 +378,25 @@ async function liveCatalog(env,ctx,host,req){
   // (s-maxage=600) kept serving a/o null, so the live card showed no pin.
   // Bumping the cache key forces a fresh catalogue on deploy. CMS pin fixes
   // still take up to 10 minutes to appear while a snapshot is cached.
-  const cache=caches.default,key=new Request('https://quick-finder-cache.thewhiteshire.co.uk/catalog/v16/'+encodeURIComponent(host));
+  const cache=caches.default,key=new Request('https://quick-finder-cache.thewhiteshire.co.uk/catalog/v17/'+encodeURIComponent(host));
   let hit=await cache.match(key);
   if(hit){
+    // v83: serve the cached catalogue at once. Once it is over 10 minutes
+    // old, refresh it behind this visit instead of making this visitor wait
+    // for a full Wix rebuild (2-4s measured 24 Dec 2026).
+    const cachedAt=Date.parse(hit.headers.get('x-ws-cached-at')||hit.headers.get('date')||'');
+    if(hit.headers.get('x-ws-healthy')==='1'&&Number.isFinite(cachedAt)&&Date.now()-cachedAt>600000)
+      ctx.waitUntil(buildCatalog(env,cache,key).catch(e=>console.warn('Catalogue background refresh failed',String(e?.message||e).slice(0,120))));
     // v80: repeat visits revalidate with the ETag instead of re-downloading
     // the whole catalogue; unchanged means a 304 with no body.
     const etag=hit.headers.get('ETag');
     if(etag&&req&&(req.headers.get('If-None-Match')||'').replace(/^W\//,'')===etag.replace(/^W\//,''))
-      return new Response(null,{status:304,headers:{'ETag':etag,'Cache-Control':hit.headers.get('Cache-Control')||'public, max-age=120, s-maxage=600, stale-while-revalidate=600'}});
+      return new Response(null,{status:304,headers:{'ETag':etag,'Cache-Control':hit.headers.get('Cache-Control')||'public, max-age=120, s-maxage=86400, stale-while-revalidate=86400'}});
     return hit;
   }
+  return buildCatalog(env,cache,key,ctx,req);
+}
+async function buildCatalog(env,cache,key,ctx=null,req=null){
   // For accuracy, never use an old CMS snapshot disguised as live if a feed fails.
   // Cloudflare Workers have a limit on simultaneously open outbound sockets.
   // Run at most four Wix feed paginations at once rather than opening eight
@@ -424,11 +433,13 @@ async function liveCatalog(env,ctx,host,req){
   const body=JSON.stringify(payload);
   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(body));
   const etag='"'+[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,32)+'"';
-  const cacheControl=failures.length||payload.blogStatus!=='live'?'public, max-age=0, s-maxage=60':'public, max-age=120, s-maxage=600, stale-while-revalidate=600';
+  const healthy=!failures.length&&payload.blogStatus==='live';
+  const cacheControl=healthy?'public, max-age=120, s-maxage=86400, stale-while-revalidate=86400':'public, max-age=0, s-maxage=60';
+  const output=new Response(body,{headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':cacheControl,'ETag':etag,'X-Content-Type-Options':'nosniff','x-ws-cached-at':new Date().toISOString(),'x-ws-healthy':healthy?'1':'0'}});
+  if(ctx?.waitUntil)ctx.waitUntil(cache.put(key,output.clone()));else await cache.put(key,output.clone());
   if(req&&(req.headers.get('If-None-Match')||'').replace(/^W\//,'')===etag)
     return new Response(null,{status:304,headers:{'ETag':etag,'Cache-Control':cacheControl}});
-  const output=new Response(body,{headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':cacheControl,'ETag':etag,'X-Content-Type-Options':'nosniff'}});
-  ctx.waitUntil(cache.put(key,output.clone()));return output;
+  return output;
 }
 
 /*
@@ -947,6 +958,14 @@ export default {async fetch(req,env,ctx){
         .slice(0,300).map(x=>cleanPostcode(x))
         .filter(x=>/^[A-Z]{1,2}[0-9][A-Z0-9]?[0-9][A-Z]{2}$/.test(x)))];
       if(!list.length)return json({geo:{}});
+      // v83: postcode positions barely change; cache each batch for a week
+      // instead of calling postcodes.io on every Finder load.
+      const sorted=[...list].sort();
+      const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(sorted.join(',')));
+      const pcKey=new Request('https://quick-finder-cache.thewhiteshire.co.uk/live-postcodes/v1/'+[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,32));
+      const pcCache=typeof caches!=='undefined'?caches.default:null;
+      const pcHit=pcCache?await pcCache.match(pcKey):null;
+      if(pcHit)return pcHit;
       const geo={};
       // Postcode coordinates are approximate addresses, never a walk starting point.
       const chunks=[];for(let i=0;i<list.length;i+=75)chunks.push(list.slice(i,i+75));
@@ -964,7 +983,9 @@ export default {async fetch(req,env,ctx){
             geo[cleanPostcode(entry.query)]=[Number(v.latitude),Number(v.longitude)];
         }
       }
-      return json({geo});
+      const pcOut=new Response(JSON.stringify({geo}),{headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'public, max-age=0, s-maxage=604800','X-Content-Type-Options':'nosniff'}});
+      if(pcCache)ctx.waitUntil(pcCache.put(pcKey,pcOut.clone()));
+      return pcOut;
     } catch(e){console.warn('Live postcode lookup failed',String(e?.message||e).slice(0,100));
       return json({geo:{},message:'Geocoding unavailable'},503);}
   }
