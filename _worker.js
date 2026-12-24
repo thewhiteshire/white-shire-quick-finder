@@ -341,6 +341,10 @@ function normalise(rows){
     if((k==='u'||k==='web')&&typeof v==='string'&&v.startsWith(SITE+'/'))o[k]=v.slice(SITE.length);
     else if((k==='a'||k==='o')&&Number.isFinite(v))o[k]=Math.round(v*1e5)/1e5;
     else o[k]=v;}return o;};
+  // v83: stable order so the content ETag survives rebuilds (Wix paging
+  // order varies between calls).
+  items.sort((a,b)=>String(a.id).localeCompare(String(b.id)));
+  hubs.sort((a,b)=>String(a.n).localeCompare(String(b.n),'en-GB'));
   return {mode:'live',fetchedAt:new Date().toISOString(),items:items.map(slim),
     hubs:hubs.map(h=>({...h,a:Math.round(h.a*1e5)/1e5,o:Math.round(h.o*1e5)/1e5}))};
 }
