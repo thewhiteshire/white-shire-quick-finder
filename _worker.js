@@ -116,6 +116,10 @@ function normalize(row,type){
     n.a=num(d.latitude);n.o=num(d.longitude);n.outdoor=d.outdoorSeating===true;n.dogs=d.dogFriendly===true;
     n.u=pathLink(d['link-independent-coffee-shops-title'],'independent-coffee-shops')||(/^[a-z0-9%-]+$/i.test(d.slug||'')?SITE+'/independent-coffee-shops/'+d.slug:'');
     n.web=safeHttps(d.website);
+    // v82 (24 Dec 2026): coffee copies carry openingHours too (same Wix field
+    // as directory/Planner). Without this, dedupe kept the coffee copy and
+    // dropped the directory copy's hours (Autism Plus, Easingwold).
+    if(d.openingHours)n.h=asText(d.openingHours,240);
   }else if(type==='directory'){
     if(d.status!=='ACTIVE' || /advertise\s+here|add\s+your\s+business/i.test(d.name||''))return null;
     const categories={
@@ -195,6 +199,7 @@ function normalize(row,type){
     if(n.p&&!/^[A-Z]{1,2}[0-9][A-Z0-9]?[0-9][A-Z]{2}$/.test(n.p))n.p='';
     n.s=n.t==='stay'?'Places to Stay':(rawCat==='entertainment'?'Entertainment':(asText(d.sourceName,120)||'Yorkshire visitor guide'));
     n.d=asText(d.summary,300);
+    if(d.openingHours)n.h=asText(d.openingHours,240);
     // v75 (22 Dec 2026): a curated card's visitor link must be the place's own
     // website/social page. whiteShireUrl is only honoured when it really is a
     // White Shire page; an external value there (e.g. a tourism directory) is
@@ -364,6 +369,7 @@ function eventWindowFilter(){
 }
 async function liveCatalog(env,ctx,host,req){
   if(!env.WIX_API_KEY)return json({mode:'preview',message:'Live Wix connection unavailable. Saved listings may be displayed; current event information is not provided.'});
+  // v82 (24 Dec 2026): catalogue cache v16, coffee/curated openingHours.
   // v78 (23 Dec 2026): catalogue cache v14, so the v78 dedupe (same type,
   // name and full postcode, any town label) shows straight away instead of
   // waiting out a cached v13 snapshot with the Easingwold duplicates in it.
@@ -372,7 +378,7 @@ async function liveCatalog(env,ctx,host,req){
   // (s-maxage=600) kept serving a/o null, so the live card showed no pin.
   // Bumping the cache key forces a fresh catalogue on deploy. CMS pin fixes
   // still take up to 10 minutes to appear while a snapshot is cached.
-  const cache=caches.default,key=new Request('https://quick-finder-cache.thewhiteshire.co.uk/catalog/v15/'+encodeURIComponent(host));
+  const cache=caches.default,key=new Request('https://quick-finder-cache.thewhiteshire.co.uk/catalog/v16/'+encodeURIComponent(host));
   let hit=await cache.match(key);
   if(hit){
     // v80: repeat visits revalidate with the ETag instead of re-downloading
