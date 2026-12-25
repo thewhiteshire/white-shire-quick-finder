@@ -1284,12 +1284,16 @@ async function ask(query,rerun=false){showStartMap(false);const q=String(query||
   }
   const hasExternal=available.some(x=>x.sourceKind==='external');
   const unlocated=available.filter(x=>x.dist==null).length;
+  // Counts are for the chosen search area, not the town alone: say the
+  // radius and place with the number, so Finder, Planner and hub totals
+  // (different areas) do not look like they disagree.
+  const searchArea=state.locationSource==='gps'?'your location':state.locName;
   const intro=unlocated===available.length
-    ? `I found ${available.length} ${labels[intent]||'places'} listed for ${state.locName}, but their exact distances are not verified. Here are the area guides.`
+    ? `I found ${available.length} ${labels[intent]||'places'} listed for ${state.locName} in your ${state.radius}-mile search, but their exact distances are not verified. Here are the area guides.`
     : list.length>6
-      ? `I found ${available.length} ${labels[intent]||'places'} around ${state.locName}. All ${available.length} are on the map; here are six to start with.`
-      : `I found ${list.length} ${labels[intent]||'places'} around ${state.locName}. Here ${list.length===1?'is one suggestion':'are a few suggestions'}.`;
-  const areaCaveat=unlocated&&unlocated<available.length?' Town-area entries are labelled separately where their distance cannot be confirmed.':'';
+      ? `I found ${available.length} ${labels[intent]||'places'} within ${state.radius} miles of ${searchArea}. All ${available.length} are on the map; here are six to start with.`
+      : `I found ${list.length} ${labels[intent]||'places'} within ${state.radius} miles of ${searchArea}. Here ${list.length===1?'is one suggestion':'are a few suggestions'}.`;
+  const areaCaveat=unlocated&&unlocated<available.length?' Town-area entries with no confirmed distance are labelled separately.':'';
   const answerStart=say(intro+areaCaveat+(hasExternal?' Results include White Shire listings and independently sourced places.':''));
   const mainList=renderCards(list);
   // 12 Nov 2026: open the map straight away (the button still hides/shows it).
