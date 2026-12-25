@@ -301,7 +301,21 @@ function normalise(rows){
   const hubOff=new Set();
   for(const row of byType.directory||[]){const d=row?.data||{};
     if(d.status!=='ACTIVE'&&d.name){const p=placeKey(d.name,d.townName);if(p.length>=3)hubOff.add(townKey(d.townName)+'|'+p);}}
+  // v85 (25 Dec 2026): Michael approved deduping Otley and Esholt Circular
+  // Walks only. Each showed twice: the Otley hub directory copy (town Otley,
+  // page /town-directory/...) plus its WalkMapRoutes recorded copy (town
+  // label "West Yorkshire", page /post/...), so the walk-article key below,
+  // which reads x.u, never matched them. Drop the recorded copy only while
+  // the hub directory copy for the same walk post exists, so the walk can
+  // never vanish. The WalkMapRoutes record itself is untouched (walks map
+  // pin). Wider directory+routes duplicate groups exist and were reported
+  // 25 Dec 2026; they are deliberately not changed without Michael's yes.
+  const approvedRouteDupes=new Set([
+    'https://www.thewhiteshire.co.uk/post/otley-circular-walk',
+    'https://www.thewhiteshire.co.uk/post/esholt-circular-walk']);
   const kept=data.filter(x=>{const k=src(x);
+    if(k==='routes'){const post=(x.u||'').split(/[?#]/)[0].replace(/\/$/,'').toLowerCase();
+      if(approvedRouteDupes.has(post)&&hubPosts.has(post))return false;}
     if(k==='directory')return !(x.t==='coffee'&&coffeeKeys.has(keyOf(x)));
     if(['curated','free','mysteries'].includes(k)&&((x.w&&(hubKeys.has(keyOf(x))||coffeeKeys.has(keyOf(x))||hubOff.has(keyOf(x))))||masterPcKeys.has(pcKeyOf(x))))return false;
     if(k==='blog'&&hubPosts.has((x.u||'').split(/[?#]/)[0].replace(/\/$/,'').toLowerCase()))return false;
@@ -382,7 +396,7 @@ async function liveCatalog(env,ctx,host,req){
   // (s-maxage=600) kept serving a/o null, so the live card showed no pin.
   // Bumping the cache key forces a fresh catalogue on deploy. CMS pin fixes
   // still take up to 10 minutes to appear while a snapshot is cached.
-  const cache=caches.default,key=new Request('https://quick-finder-cache.thewhiteshire.co.uk/catalog/v17/'+encodeURIComponent(host));
+  const cache=caches.default,key=new Request('https://quick-finder-cache.thewhiteshire.co.uk/catalog/v18/'+encodeURIComponent(host));
   let hit=await cache.match(key);
   if(hit){
     // v83: serve the cached catalogue at once. Once it is over 10 minutes
