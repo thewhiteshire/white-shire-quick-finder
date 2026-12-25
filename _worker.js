@@ -301,24 +301,46 @@ function normalise(rows){
   const hubOff=new Set();
   for(const row of byType.directory||[]){const d=row?.data||{};
     if(d.status!=='ACTIVE'&&d.name){const p=placeKey(d.name,d.townName);if(p.length>=3)hubOff.add(townKey(d.townName)+'|'+p);}}
-  // v85 (25 Dec 2026): Michael approved deduping Otley and Esholt Circular
-  // Walks only. Each showed twice: the Otley hub directory copy (town Otley,
-  // page /town-directory/...) plus its WalkMapRoutes recorded copy (town
-  // label "West Yorkshire", page /post/...), so the walk-article key below,
-  // which reads x.u, never matched them. Drop the recorded copy only while
-  // the hub directory copy for the same walk post exists, so the walk can
-  // never vanish. The WalkMapRoutes record itself is untouched (walks map
-  // pin). Wider directory+routes duplicate groups exist and were reported
-  // 25 Dec 2026; they are deliberately not changed without Michael's yes.
-  const approvedRouteDupes=new Set([
-    'https://www.thewhiteshire.co.uk/post/otley-circular-walk',
-    'https://www.thewhiteshire.co.uk/post/esholt-circular-walk']);
-  const kept=data.filter(x=>{const k=src(x);
-    if(k==='routes'){const post=(x.u||'').split(/[?#]/)[0].replace(/\/$/,'').toLowerCase();
-      if(approvedRouteDupes.has(post)&&hubPosts.has(post))return false;}
-    if(k==='directory')return !(x.t==='coffee'&&coffeeKeys.has(keyOf(x)));
+  // v86 (25 Dec 2026): Michael approved fixing all duplicate Finder walk
+  // copies (v85 did Otley/Esholt only). One walk post showed up to four
+  // times: hub directory copy/copies (page /town-directory/..., post in
+  // x.web; a walk on two hubs has two), its WalkMapRoutes recorded copy
+  // (town label is the region, post in x.u) and sometimes a curated copy,
+  // so the walk-article key below, which reads x.u, never matched them.
+  // Measured before: 99 extra copies (89 routes, 3 curated, 7 extra hub
+  // copies). Rule: a White Shire walk post shows once in the Finder, as
+  // its best hub directory copy (exact pin, then full postcode, then hub
+  // town named in the walk title). Recorded/curated copies drop only
+  // while a hub copy for the same post exists, so no walk can vanish;
+  // the recorded copy's exact start pin is carried onto the kept hub
+  // copy when that copy has no pin. Records are untouched: hub pages
+  // keep every hub copy and the walks map keeps its pins.
+  const postOf=x=>{for(const v of [x.u,x.web]){
+      const p=String(v||'').split(/[?#]/)[0].replace(/\/$/,'').toLowerCase();
+      if(/^https:\/\/www\.thewhiteshire\.co\.uk\/post\/[^/]+$/.test(p))return p;}
+    return '';};
+  const walkScore=x=>(Number.isFinite(x.a)&&Number.isFinite(x.o)?2:0)
+    +(/^[A-Z]{1,2}[0-9][A-Z0-9]?[0-9][A-Z]{2}$/.test(String(x.p||'').toUpperCase().replace(/\s+/g,''))?1:0)
+    +(x.w&&fold(x.n).includes(fold(x.w))?1:0);
+  const bestDirWalk=new Map();
+  for(const x of data){if(src(x)!=='directory'||x.t!=='walk')continue;
+    const p=postOf(x);if(!p)continue;const cur=bestDirWalk.get(p);
+    if(!cur||walkScore(x)>walkScore(cur)||(walkScore(x)===walkScore(cur)&&x.id<cur.id))bestDirWalk.set(p,x);}
+  for(const x of data){if(src(x)!=='routes')continue;
+    const keptWalk=bestDirWalk.get(postOf(x));
+    if(keptWalk&&!(Number.isFinite(keptWalk.a)&&Number.isFinite(keptWalk.o))
+      &&Number.isFinite(x.a)&&Number.isFinite(x.o)){
+      keptWalk.a=x.a;keptWalk.o=x.o;keptWalk.exact=true;
+      keptWalk.approxTown=false;keptWalk.approxPostcode=false;keptWalk.startSource='komoot';}}
+  const kept=data.filter(x=>{const k=src(x),post=postOf(x);
+    if(k==='routes'&&post&&hubPosts.has(post))return false;
+    if(k==='directory'){
+      if(x.t==='coffee'&&coffeeKeys.has(keyOf(x)))return false;
+      if(x.t==='walk'&&post&&bestDirWalk.get(post)!==x)return false;
+      return true;}
+    if(['curated','free','mysteries'].includes(k)&&x.t==='walk'&&post&&hubPosts.has(post))return false;
     if(['curated','free','mysteries'].includes(k)&&((x.w&&(hubKeys.has(keyOf(x))||coffeeKeys.has(keyOf(x))||hubOff.has(keyOf(x))))||masterPcKeys.has(pcKeyOf(x))))return false;
-    if(k==='blog'&&hubPosts.has((x.u||'').split(/[?#]/)[0].replace(/\/$/,'').toLowerCase()))return false;
+    if(k==='blog'&&post&&hubPosts.has(post))return false;
     return true;
   });
   const seen=new Map();
@@ -387,6 +409,7 @@ function eventWindowFilter(){
 }
 async function liveCatalog(env,ctx,host,req){
   if(!env.WIX_API_KEY)return json({mode:'preview',message:'Live Wix connection unavailable. Saved listings may be displayed; current event information is not provided.'});
+  // v86 (25 Dec 2026): catalogue cache v19, all duplicate walk copies deduped.
   // v82 (24 Dec 2026): catalogue cache v16, coffee/curated openingHours.
   // v78 (23 Dec 2026): catalogue cache v14, so the v78 dedupe (same type,
   // name and full postcode, any town label) shows straight away instead of
@@ -396,7 +419,7 @@ async function liveCatalog(env,ctx,host,req){
   // (s-maxage=600) kept serving a/o null, so the live card showed no pin.
   // Bumping the cache key forces a fresh catalogue on deploy. CMS pin fixes
   // still take up to 10 minutes to appear while a snapshot is cached.
-  const cache=caches.default,key=new Request('https://quick-finder-cache.thewhiteshire.co.uk/catalog/v18/'+encodeURIComponent(host));
+  const cache=caches.default,key=new Request('https://quick-finder-cache.thewhiteshire.co.uk/catalog/v19/'+encodeURIComponent(host));
   let hit=await cache.match(key);
   if(hit){
     // v83: serve the cached catalogue at once. Once it is over 10 minutes
