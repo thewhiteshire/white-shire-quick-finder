@@ -254,7 +254,7 @@ const insideHubTown=x=>{
   if(!coordOK(x?.a,x?.o))return false;
   return (state.hubs||[]).some(h=>coordOK(h.a,h.o)&&hav(x.a,x.o,h.a,h.o)<=HUB_TOWN_RADIUS_MILES);
 };
-const fsaNotAPub=x=>/\b(club|golf|masonic|legion|institute|services|training|recreation|cricket|rugby|football|bowls|bowling|social|wet sales)\b/i.test(String(x?.n||''));
+const fsaNotAPub=x=>/\b(club|golf|masonic|legion|institute|services|training|recreation|cricket|rugby|football|bowls|bowling|social|wet sales|rlfc|stadium|community centre|working mens|conservative club|labour club)\b/i.test(String(x?.n||''));
 async function supplementaryPubs(lat,lng,radius){
   // Round to c.1 km before querying this site's backend; never send raw GPS to FSA.
   const grid=v=>Math.round(v*50)/50;
